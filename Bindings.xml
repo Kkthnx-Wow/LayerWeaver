@@ -1,0 +1,15 @@
+<!-- LayerWeaver. Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved. -->
+
+<Bindings>
+	<Binding name="LAYERWEAVER_SWAP" header="LAYERWEAVER" category="LayerWeaver">
+		if LayerWeaver and LayerWeaver.requestAction then LayerWeaver.requestAction() end
+	</Binding>
+	<Binding name="LAYERWEAVER_PANEL" category="LayerWeaver">
+		if LayerWeaver and LayerWeaver.panelToggle then LayerWeaver.panelToggle() end
+	</Binding>
+	<Binding name="LAYERWEAVER_HOST" category="LayerWeaver">
+		if LayerWeaver and LayerWeaver.hostSetHosting then
+			LayerWeaver.hostSetHosting(not LayerWeaver.hostIsHosting())
+		end
+	</Binding>
+</Bindings>

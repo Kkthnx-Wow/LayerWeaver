@@ -1,0 +1,11 @@
+# LayerWeaver
+# Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
+
+syntax = "Lua51"
+column_width = 200
+line_endings = "Unix"
+indent_type = "Spaces"
+indent_width = 4
+quote_style = "AutoPreferDouble"
+call_parentheses = "Always"
+collapse_simple_statement = "ConditionalOnly"

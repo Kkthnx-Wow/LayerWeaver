@@ -1,0 +1,12 @@
+# LayerWeaver
+# Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
+
+.tools/
+Reference/
+*.log
+dist/
+
+# Local only, never published.
+AGENTS.md
+.cloud-attachments/
+.freebuff/

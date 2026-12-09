@@ -1,0 +1,98 @@
+# Packages LayerWeaver and publishes it to GitHub Releases and CurseForge for
+# Classic Era, Forever and TBC Anniversary.
+#
+# Pushing a tag releases. The tag name is the version, without a v, and must
+# match ## Version in LayerWeaver.toc and a heading in CHANGELOG.md:
+#
+#   git tag -a 1.0.0 -m "1.0.0"
+#   git push origin 1.0.0
+#
+# A tag containing "beta" uploads as a beta, "alpha" as an alpha, anything else
+# as a full release. The packager reads that from the tag itself.
+#
+# Running the workflow by hand (Actions, Release, Run workflow) does a dry run.
+# It runs the checks and builds the zip but uploads nothing.
+#
+# One TOC carries all three interfaces (## Interface: 11509, 16001, 20506). The
+# packager reads them and tags the single upload for each client. The
+# CurseForge project id comes from ## X-Curse-Project-ID in the TOC.
+name: Release
+
+on:
+  push:
+    tags:
+      - "**"
+  workflow_dispatch:
+
+# The packager creates the GitHub release itself, which needs write access.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Check, package and release
+    runs-on: ubuntu-latest
+
+    env:
+      # Added by hand under Settings, Secrets and variables, Actions.
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      # Provided by Actions automatically.
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Clone project
+        uses: actions/checkout@v4
+        with:
+          # The packager walks back to the previous tag, a shallow clone has
+          # no history to walk.
+          fetch-depth: 0
+
+      # A tag that disagrees with the TOC or the changelog would ship a zip
+      # that names the wrong version in game.
+      - name: Tag matches the TOC and the changelog
+        if: github.event_name == 'push'
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          toc="$(sed -n 's/^## *Version:[[:space:]]*//p' LayerWeaver.toc | tr -d '\r' | head -n 1)"
+          if [ "$tag" != "$toc" ]; then
+            echo "tag $tag does not match ## Version $toc in LayerWeaver.toc" >&2
+            exit 1
+          fi
+          if ! grep -Fxq "## $tag" CHANGELOG.md; then
+            echo "CHANGELOG.md has no '## $tag' heading" >&2
+            exit 1
+          fi
+
+      # A broken build never reaches players. Every Lua file must parse, and the
+      # fallback suite and the interop harness run against a small fake client.
+      - name: Syntax and headless tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.1
+          for file in LayerWeaver.lua Core/*.lua UI/*.lua Locales/*.lua; do
+            luac5.1 -p "$file"
+          done
+          for toc in 11509 16001 20506; do
+            TOC="$toc" lua5.1 Tests/run.lua Tests/spec/*_spec.lua
+          done
+          for toc in 11509 16001; do
+            TOC="$toc" lua5.1 Tests/anarchy_harness.lua
+          done
+
+      - name: Package and release
+        if: github.event_name == 'push'
+        uses: BigWigsMods/packager@v2
+
+      # -d skips every upload, so this only proves the zip builds.
+      - name: Package only (dry run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: BigWigsMods/packager@v2
+        with:
+          args: -d
+
+      - name: Keep the dry run zip
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: LayerWeaver-dry-run
+          path: .release/*.zip

@@ -1,0 +1,50 @@
+## Interface: 11509, 16001, 20506
+## Title: LayerWeaver
+## Notes: Layer management for WoW Forever, Classic Era and TBC Anniversary. Shows your layer, hosts swaps, tracks the zone cap. /lw
+## Version: 1.0.0
+## Author: Josh 'Kkthnx' Russell
+## X-Copyright: Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
+## X-License: All Rights Reserved
+## SavedVariables: LayerWeaverDB
+## IconTexture: Interface\AddOns\LayerWeaver\Media\logo64
+## X-Curse-Project-ID: 1862462
+
+# Standard libraries (load order matters)
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+
+# Strings (the table first, then the translations that fill it)
+Locales\Locale.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\frFR.lua
+Locales\itIT.lua
+Locales\koKR.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+
+# Core modules (load order matters)
+Core\Util.lua
+Core\Settings.lua
+Core\Layer.lua
+Core\Send.lua
+Core\Compat.lua
+Core\Host.lua
+Core\Request.lua
+Core\Anarchy.lua
+Core\Events.lua
+
+# UI (the slash router only calls NS entry points, so it loads after the panel)
+UI\Theme.lua
+UI\Notices.lua
+UI\Panel.lua
+UI\Slash.lua
+UI\MiniBar.lua
+UI\Minimap.lua
+
+# Entry point (runs last, wires everything together)
+LayerWeaver.lua

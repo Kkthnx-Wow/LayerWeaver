@@ -1,0 +1,22 @@
+# LayerWeaver
+# Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
+
+# Pinned LuaRocks packages for the local busted install.
+#
+# Tools/setup-busted.sh installs this list top to bottom into .tools/lua and
+# only reuses a tree whose installed versions all match. Keep the entries in
+# dependency order, so a package only depends on lines above it and each line
+# installs exactly the version it names.
+#
+# busted 2.3.0-1 accepts newer releases of every dependency, so these pins are
+# what makes a rebuild resolve the versions verified on this machine.
+say 1.4.1-3
+lua-term 0.8-1
+dkjson 2.11-1
+mediator_lua 1.1.2-0
+lua_cliargs 3.0.2-1
+luasystem 0.7.1-1
+luafilesystem 1.9.0-1
+penlight 1.15.0-1
+luassert 1.9.0-1
+busted 2.3.0-1

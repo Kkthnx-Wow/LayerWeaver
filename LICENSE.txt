@@ -1,0 +1,10 @@
+LayerWeaver
+Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
+
+Every file in this addon is the work of the author, except the folder named
+Libs. No part of the author's work may be copied, modified, redistributed or
+published without the author's written permission.
+
+The Libs folder holds third-party libraries (LibStub, CallbackHandler-1.0,
+LibDataBroker-1.1 and LibDBIcon-1.0). They belong to their own authors and
+stay under their own terms. This notice does not claim them.

@@ -1,0 +1,7 @@
+# LayerWeaver
+# Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
+
+# Keep LF everywhere, so the shell scripts run on every checkout.
+* text=auto eol=lf
+*.tga binary
+*.png binary

@@ -1,0 +1,9 @@
+-- LayerWeaver
+-- Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
+
+return {
+    default = {
+        ROOT = { "Tests/spec" },
+        pattern = "_spec%.lua$",
+    },
+}
