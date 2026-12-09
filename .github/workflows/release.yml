@@ -96,3 +96,5 @@ jobs:
         with:
           name: LayerWeaver-dry-run
           path: .release/*.zip
+          # The upload skips dot folders unless told, and .release is one.
+          include-hidden-files: true
