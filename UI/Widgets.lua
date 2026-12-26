@@ -64,18 +64,41 @@ function NS.newButton(parent, text, width, tipFn, big)
         btn:SetDisabledFontObject("GameFontDisableSmall")
     end
     -- A long translation is cut inside the button and never runs over its edge.
-    btn.Text:SetWidth(width - 12)
+    btn.Text:SetWidth(width - 8)
     btn.Text:SetWordWrap(false)
     setText(btn.Text, text)
     if tipFn then addTip(btn, "ANCHOR_TOP", tipFn) end
     return btn
 end
 
+-- Puts the first art this client has on a texture. Forever's own art comes
+-- first in every list, then what Classic and TBC ship. Returns whether any was
+-- found.
+local function setArt(tex, ...)
+    if not (C_Texture and C_Texture.GetAtlasInfo) then return false end
+    for i = 1, select("#", ...) do
+        local atlas = select(i, ...)
+        if C_Texture.GetAtlasInfo(atlas) then
+            tex:SetAtlas(atlas)
+            return true
+        end
+    end
+    return false
+end
+NS.setArt = setArt
+
+-- The game's options draw a light wash across the row under the cursor.
+local ROW_WASH = 0.1
+
 -- get reads the setting, set writes it. The box always shows what get says.
 function NS.newCheck(parent, text, get, set, tip)
     local box = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     box:SetSize(CHECK_SIZE, CHECK_SIZE)
-    box.Text:SetFontObject("GameFontHighlightSmall")
+    -- The square box and yellow tick of the game's own Options window.
+    setArt(box:GetNormalTexture(), "checkbox-minimal")
+    setArt(box:GetPushedTexture(), "checkbox-minimal")
+    setArt(box:GetCheckedTexture(), "checkmark-minimal")
+    box.Text:SetFontObject("GameFontNormalSmall")
     box.Text:SetWordWrap(false)
     setText(box.Text, text)
 
@@ -84,11 +107,19 @@ function NS.newCheck(parent, text, get, set, tip)
         if self:GetChecked() ~= on then self:SetChecked(on) end
     end
 
-    -- Bounds the label and makes it clickable along with the box.
-    function box:SetLabelWidth(width)
-        self.Text:SetWidth(width)
+    -- Puts the label on the left of a row this wide and the box on its right,
+    -- and makes the whole row clickable.
+    function box:SetRowWidth(width)
+        local reach = width - CHECK_SIZE
+        self.Text:ClearAllPoints()
+        self.Text:SetPoint("RIGHT", self, "LEFT", -6, 0)
+        self.Text:SetWidth(reach - 12)
         self.Text:SetJustifyH("LEFT")
-        self:SetHitRectInsets(0, -width, 0, 0)
+        self:SetHitRectInsets(-reach, 0, 0, 0)
+        local wash = self:CreateTexture(nil, "HIGHLIGHT")
+        wash:SetColorTexture(1, 1, 1, ROW_WASH)
+        wash:SetPoint("TOPLEFT", -reach, 0)
+        wash:SetPoint("BOTTOMRIGHT")
     end
 
     box:SetScript("OnClick", function(self)
@@ -119,22 +150,6 @@ function NS.newScroll(parent)
     scroll.ScrollBar = bar
     return scroll, child
 end
-
--- Puts the first art this client has on a texture. Forever's own art comes
--- first in every list, then what Classic and TBC ship. Returns whether any was
--- found.
-local function setArt(tex, ...)
-    if not (C_Texture and C_Texture.GetAtlasInfo) then return false end
-    for i = 1, select("#", ...) do
-        local atlas = select(i, ...)
-        if C_Texture.GetAtlasInfo(atlas) then
-            tex:SetAtlas(atlas)
-            return true
-        end
-    end
-    return false
-end
-NS.setArt = setArt
 
 -- The large name at the top of a page, over a glowing line.
 function NS.newTitle(parent)

@@ -200,6 +200,16 @@ end
 function Frame:SetClampedToScreen(on)
     self._clamped = on
 end
+-- The textures a button template brings.
+local function part(key)
+    return function(self)
+        self[key] = self[key] or make("Texture", nil, self)
+        return self[key]
+    end
+end
+Frame.GetNormalTexture = part("_normal")
+Frame.GetPushedTexture = part("_pushed")
+Frame.GetCheckedTexture = part("_check")
 function Frame:SetChecked(on)
     write(self)._checked = on
 end

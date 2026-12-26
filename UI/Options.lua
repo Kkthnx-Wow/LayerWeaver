@@ -10,7 +10,8 @@ local L = NS.L
 
 local WIDTH = 298 -- the scroll child, clear of the scroll bar
 local ROW_H, HEADER_H = 24, 38
-local LABEL_X = 22 -- where a step row's label lines up with the check labels
+local LABEL_X = 6 -- where every label starts
+local STRIPE = 0.04 -- every other row, like the character window's stats
 local STEP_W = 64
 
 local page
@@ -66,17 +67,28 @@ function NS.buildOptions(parent)
     child:SetWidth(WIDTH)
 
     local y = 0
+    local odd = false
+    local function stripe()
+        odd = not odd
+        if not odd then return end
+        local tex = child:CreateTexture(nil, "BACKGROUND")
+        tex:SetColorTexture(1, 1, 1, STRIPE)
+        tex:SetPoint("TOPLEFT", 0, -y)
+        tex:SetSize(WIDTH, ROW_H)
+    end
     local function header(text)
         NS.newHeading(child, text):SetPoint("TOP", 0, -y)
         y = y + HEADER_H
+        odd = false
     end
     local function check(text, get, set, tip)
         local box = NS.newCheck(child, text, get, function(v)
             set(v)
             changed()
         end, tip)
-        box:SetPoint("TOPLEFT", 0, -y)
-        box:SetLabelWidth(WIDTH - LABEL_X - 4)
+        stripe()
+        box:SetPoint("TOPRIGHT", 0, -y)
+        box:SetRowWidth(WIDTH)
         controls[#controls + 1] = box
         y = y + ROW_H
         return box
@@ -99,7 +111,8 @@ function NS.buildOptions(parent)
         local btn = NS.newButton(child, value(), STEP_W, tip and function()
             return tip
         end)
-        btn:SetPoint("TOPRIGHT", -4, -y)
+        stripe()
+        btn:SetPoint("TOPRIGHT", -1, -(y + 1))
         btn:SetScript("OnClick", function()
             advance()
             changed()
@@ -110,12 +123,12 @@ function NS.buildOptions(parent)
             if self.usable ~= on then
                 self.usable = on
                 self:SetEnabled(on)
-                NS.setColor(self.label, on and NS.themeColors.text or NS.themeColors.dim)
+                NS.setColor(self.label, on and NS.themeColors.gold or NS.themeColors.dim)
             end
         end
         btn.key = key
-        local fs = NS.newText(child, "GameFontHighlightSmall", "LEFT")
-        fs:SetPoint("LEFT", child, "TOPLEFT", LABEL_X, -(y + 11))
+        local fs = NS.newText(child, "GameFontNormalSmall", "LEFT")
+        fs:SetPoint("LEFT", child, "TOPLEFT", LABEL_X, -(y + 12))
         fs:SetPoint("RIGHT", btn, "LEFT", -4, 0)
         NS.setText(fs, text)
         btn.label = fs

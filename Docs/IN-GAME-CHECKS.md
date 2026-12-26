@@ -66,7 +66,7 @@ Do these at UI scale 0.64 and 1.0, on Forever and on Classic Era or TBC.
 - Drag it to every screen edge: the window and its tabs stay on the screen.
   `/reload`: it returns to the same place.
 - Options tab: the scroll bar shows only when the rows do not fit. Click each
-  label as well as each box. `/reload` keeps every choice.
+  label as well as each box. The tick is yellow and the row lights up. `/reload` keeps every choice.
 - Open the panel during a party invite: the invite popup stays on top.
 - Right-click the mini bar and the minimap button: the menu opens at the cursor
   and closes on a click elsewhere. Flip a switch: the check mark follows.

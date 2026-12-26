@@ -56,8 +56,9 @@
 - Layers and Options are tabs on the panel's right edge, and the zone swaps left
   are drawn like a reputation bar.
 - Hosting says in words whether it is on, paused and why.
+- Options rows match the game's own Options: label left, box right, and the whole
+  row lights up and can be clicked.
 - A step button in Options is off while the option it belongs to is off.
-- Clicking the text of an option now switches it, not only the box.
 - The quick menu is the game's own context menu. It opens at the cursor, and
   its switches show a check mark and stay open while you change them.
 - The mini bar shows your layer's letter in large type over the zone swaps left,
