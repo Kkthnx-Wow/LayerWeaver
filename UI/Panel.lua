@@ -113,10 +113,10 @@ local function getOrCreateCard(child, idx, cards)
 
     card._zone = newText(card, "GameFontHighlight", "LEFT")
     card._zone:SetPoint("TOPLEFT", 52, -5)
-    card._zone:SetPoint("RIGHT", icon, "LEFT", -6, 0)
+    card._zone:SetPoint("TOPRIGHT", -43, -5) -- clear of the icon
     card._tag = newText(card, "GameFontHighlightSmall", "LEFT")
     card._tag:SetPoint("BOTTOMLEFT", 52, 5)
-    card._tag:SetPoint("RIGHT", icon, "LEFT", -6, 0)
+    card._tag:SetPoint("BOTTOMRIGHT", -43, 5)
 
     card:SetScript("OnClick", cardClick)
     card:SetScript("OnEnter", cardEnter)

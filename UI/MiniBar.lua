@@ -192,11 +192,11 @@ local function buildBar()
     bar._mark = mark
     local line = NS.newText(bar, "GameFontHighlight", "LEFT")
     line:SetPoint("TOPLEFT", PAD + MARK_W + 4, -7)
-    line:SetPoint("RIGHT", -(ICON + ICON_INSET + 4), 0)
+    line:SetPoint("TOPRIGHT", -(ICON + ICON_INSET + 4), -7)
     bar._line = line
     local cap = NS.newText(bar, "GameFontHighlightSmall", "LEFT")
     cap:SetPoint("BOTTOMLEFT", PAD + MARK_W + 4, 7)
-    cap:SetPoint("RIGHT", -(ICON + ICON_INSET + 4), 0)
+    cap:SetPoint("BOTTOMRIGHT", -(ICON + ICON_INSET + 4), 7)
     bar._cap = cap
 
     bar._actBtn = buildSwapButton()
