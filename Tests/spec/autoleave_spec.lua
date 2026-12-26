@@ -80,6 +80,7 @@ local function world(db, fn)
         end,
     }, { __index = base })
     assert(loadfile("Core/Request.lua"))("AutoLeave", NS)
+    assert(loadfile("Core/Who.lua"))("AutoLeave", NS)
 
     function w.advance(secs)
         local target = w.now + secs

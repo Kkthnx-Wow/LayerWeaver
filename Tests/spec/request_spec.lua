@@ -24,6 +24,7 @@ local NS = {
 assert(loadfile("Locales/Locale.lua"))("Request", NS)
 local chunk = assert(loadfile("Core/Request.lua"))
 chunk("Request", NS)
+assert(loadfile("Core/Who.lua"))("Request", NS)
 
 -- GetTime is restored even when an assertion fails.
 local function withClock(initial, fn)

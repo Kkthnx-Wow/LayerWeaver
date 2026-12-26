@@ -74,6 +74,7 @@ local NS = {
 assert(loadfile("Locales/Locale.lua"))("Request", NS)
 local chunk = assert(loadfile("Core/Request.lua"))
 chunk("Request", NS)
+assert(loadfile("Core/Who.lua"))("Request", NS)
 
 -- Each test owns its cleanup, so a failure cannot leak a stub into another spec.
 local function withHarness(guildLast, fn)
