@@ -26,7 +26,7 @@ local function world(db, fn)
             showTip = function() end,
             hideTip = function() end,
             layerStatusText = function()
-                return w.layer, "layer", false, w.mark
+                return w.layer, "layer", w.new == true, w.mark
             end,
             capStatus = function()
                 return w.left
@@ -123,6 +123,35 @@ describe("mini bar", function()
             reads("Asking 8...")
             w.leaveIn = 7
             reads("Leave 7s")
+        end)
+    end)
+
+    it("marks a letter just swapped to, and keeps the host state without one", function()
+        world(nil, function(NS, w, bar)
+            local gold, ok = NS.themeColors.gold, NS.themeColors.ok
+            w.new = true
+            NS.miniBarRefresh()
+            assert.are.same({ gold.r, gold.g, gold.b }, bar._mark._color)
+            w.new = false
+            NS.miniBarRefresh()
+            assert.are.same({ ok.r, ok.g, ok.b }, bar._mark._color)
+            w.mark, w.layer, w.host = nil, "In flight", "off"
+            NS.miniBarRefresh()
+            assert.are.equal("In flight", bar._line:GetText())
+            assert.are.equal("Host OFF", bar._cap:GetText())
+        end)
+    end)
+
+    it("waits with the pulse while the whole interface is hidden", function()
+        world(nil, function(NS, w, _, btn)
+            w.role = "stop"
+            UIParent:Hide()
+            btn._scripts.OnHide(btn)
+            NS.miniBarRefresh()
+            assert.is_false(btn._pulse:IsPlaying())
+            UIParent:Show()
+            NS.miniBarRefresh()
+            assert.is_true(btn._pulse:IsPlaying())
         end)
     end)
 

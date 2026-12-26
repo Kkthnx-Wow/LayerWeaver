@@ -451,14 +451,15 @@ function NS.layerObserve(unit, given)
     if not given and (isSecret(unit) or type(unit) ~= "string") then return end
     local guid = given or UnitGUID(unit)
     if isSecret(guid) or type(guid) ~= "string" then return end
+    -- Dungeon and battleground creatures carry the instance's ids, not a layer.
+    -- Checked before the split, which a raid's nameplates would run for nothing.
+    if NS.inInstance() then return end
     -- A counted creature keeps its parsed id, so repeat sightings skip the split.
     local id = voted[guid]
     if not id then
         id = guidLayerId(guid)
         if not id then return end
     end
-    -- Dungeon and battleground creatures carry the instance's ids, not a layer.
-    if NS.inInstance() then return end
 
     -- Skip totems and guardians. A counted GUID passed this check already.
     local alreadyVoted = voted[guid] ~= nil

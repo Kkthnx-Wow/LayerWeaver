@@ -207,6 +207,14 @@ local function buildBar()
     return bar
 end
 
+local function hostLine()
+    local host, info = NS.hostState()
+    if host == "off" then return L["Host OFF"], COL.dim end
+    if host == "paused" then return L["Paused"], COL.warn end
+    if host == "auto" then return string.format(L["Host %s"], info), COL.text end
+    return L["Hosting"], COL.text
+end
+
 -- What matters most right now, in words, and its color. layerText stands in
 -- while there is no letter to show.
 local function stateLine(layerText)
@@ -215,28 +223,30 @@ local function stateLine(layerText)
     local short = NS.requestShortNotice()
     if short then return short, COL.warn end
     if layerText then return layerText, COL.text end
-    local host, info = NS.hostState()
-    if host == "off" then return L["Host OFF"], COL.dim end
-    if host == "paused" then return L["Paused"], COL.warn end
-    if host == "auto" then return string.format(L["Host %s"], info), COL.text end
-    return L["Hosting"], COL.text
+    return hostLine()
 end
 
 function NS.miniBarRefresh()
-    if not bar or not bar:IsShown() then return end
+    -- Not IsShown: a pulse started while the interface is hidden never plays.
+    if not bar or not bar:IsVisible() then return end
 
-    local layerText, _, _, mark = NS.layerStatusText(L["Detecting..."])
+    local layerText, _, isNew, mark = NS.layerStatusText(L["Detecting..."])
     local remaining, resetIn = NS.capStatus()
     setText(bar._mark, mark or "?")
-    setColor(bar._mark, mark and COL.ok or COL.dim)
+    setColor(bar._mark, not mark and COL.dim or isNew and COL.gold or COL.ok) -- gold until the letter is read
     local text, col = stateLine(not mark and layerText or nil)
-    local capText = string.format(L["%d / %d left"], remaining, NS.CAP_TOTAL)
-    if remaining <= 0 and resetIn then capText = string.format(L["Resets in %d min."], math.ceil(resetIn / 60)) end
+    local capText, capCol = string.format(L["%d / %d left"], remaining, NS.CAP_TOTAL), NS.themeCapColor(remaining, COL.dim)
+    if not mark then
+        -- Swaps mean little with no layer to leave, so hosting takes the line.
+        capText, capCol = hostLine()
+    elseif remaining <= 0 and resetIn then
+        capText = string.format(L["Resets in %d min."], math.ceil(resetIn / 60))
+    end
     local resized = bar._line._text ~= text or bar._cap._text ~= capText
     setText(bar._line, text)
     setColor(bar._line, col)
     setText(bar._cap, capText)
-    setColor(bar._cap, NS.themeCapColor(remaining, COL.dim))
+    setColor(bar._cap, capCol)
 
     -- Redraw only on a change. The click guard follows the role, not the state.
     local btn = bar._actBtn

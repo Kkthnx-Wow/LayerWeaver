@@ -149,6 +149,7 @@ end
 
 -- One reply gate per sender, as their protocol does.
 local gates, gateCount = {}, 0
+local gateSweepAt = CFG.GATE_MAX
 
 local function gate(kind, key, seconds)
     local byKey = gates[kind]
@@ -161,7 +162,7 @@ local function gate(kind, key, seconds)
     byKey[key] = now
     if last then return true end
     gateCount = gateCount + 1
-    if gateCount > CFG.GATE_MAX then
+    if gateCount > gateSweepAt then
         gateCount = 0
         for _, list in pairs(gates) do
             for k, at in pairs(list) do
@@ -172,6 +173,8 @@ local function gate(kind, key, seconds)
                 end
             end
         end
+        -- With every sender still recent, the next one must not sweep again.
+        gateSweepAt = math.max(CFG.GATE_MAX, gateCount + 100)
     end
     return true
 end

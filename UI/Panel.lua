@@ -62,15 +62,20 @@ local function cardClick(self)
 end
 
 local function cardEnter(self)
-    if not self._entry or self._isHere then return end
+    if not self._entry then return end
+    -- On Classic and TBC the letter is ours, and NWB users know the number.
+    local nwb = not NS.FOREVER and self._entry.nwb
+    nwb = nwb and string.format(L["Layer %s"], nwb) or nil
+    if self._isHere then
+        if nwb then NS.showTip(self, "ANCHOR_RIGHT", nwb) end
+        return
+    end
     local role = NS.requestRole()
     if role == "leave" or role == "joining" then
         NS.showTip(self, "ANCHOR_RIGHT", role == "leave" and L["Leave your current group before swapping layers."] or NS.requestRoleText(role))
         return
     end
-    -- On Classic and TBC the letter is ours, and NWB users know the number.
-    local nwb = not NS.FOREVER and self._entry.nwb
-    NS.showTip(self, "ANCHOR_RIGHT", NS.layerIsPrivate() and L["Click to swap"] or L["Click to ask"], nwb and string.format(L["Layer %s"], nwb) or nil)
+    NS.showTip(self, "ANCHOR_RIGHT", NS.layerIsPrivate() and L["Click to swap"] or L["Click to ask"], nwb)
 end
 
 local function getOrCreateCard(child, idx, cards)
