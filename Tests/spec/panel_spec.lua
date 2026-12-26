@@ -190,17 +190,54 @@ describe("main window", function()
             local rows = p._layers._cards
             assert.are.equal(30, #rows)
             assert.is_false(p._layers._empty:IsShown())
-            assert.are.equal("B", rows[1]._letter:GetText())
-            assert.are.equal("You are here", rows[2]._tag:GetText())
-            assert.are.equal("Seen just now", rows[1]._tag:GetText())
-            assert.is_true(rows[1]._icon:IsShown())
-            assert.is_false(rows[2]._icon:IsShown())
+            assert.are.equal("B", rows[2]._letter:GetText())
+            assert.are.equal("You are here", rows[1]._tag:GetText())
+            assert.are.equal("Seen just now", rows[2]._tag:GetText())
+            assert.is_true(rows[2]._icon:IsShown())
+            assert.is_false(rows[1]._icon:IsShown())
             assert.is_false(rows[30]._icon:IsShown())
             assert.are.equal("Ashenvale", rows[30]._zone:GetText())
             w.layers, w.rev = { layer(1) }, 3
             NS.onTickRefresh()
             assert.is_true(rows[1]:IsShown())
             assert.is_false(rows[2]:IsShown())
+        end)
+    end)
+
+    it("puts your own layer first, then the ones seen last", function()
+        world({
+            time = function()
+                return 5000
+            end,
+        }, function(NS, w)
+            w.layers = { layer(1), layer(2), layer(3), layer(4, "Elwynn") }
+            for i, last in ipairs({ 4000, 4500, 4800, 4900 }) do
+                w.layers[i].last = last
+            end
+            w.current = "id1"
+            local cards = w.open()._layers._cards
+            local function order()
+                return cards[1]._entry.letter .. cards[2]._entry.letter .. cards[3]._entry.letter .. cards[4]._entry.letter
+            end
+            assert.are.equal("ACBD", order())
+            -- A move to a known layer changes no list, only which one is yours.
+            w.current = "id2"
+            NS.onTickRefresh()
+            assert.are.equal("BCAD", order())
+        end)
+    end)
+
+    it("makes room for the scroll bar only when it is needed", function()
+        world(nil, function(NS, w)
+            for i = 1, 5 do
+                w.layers[i] = layer(i)
+            end
+            local page = w.open()._layers
+            local wide = page._child:GetWidth()
+            w.layers[6] = layer(6)
+            w.rev = w.rev + 1
+            NS.onTickRefresh()
+            assert.is_true(page._child:GetWidth() <= wide - 12)
         end)
     end)
 

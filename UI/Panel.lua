@@ -18,6 +18,7 @@ local PAD = 16
 local OPTIONS_H = 486
 local LIST_TOP = 262 -- where the cards start
 local CARD_W, CARD_H, CARD_STEP = 306, 40, 42
+local BAR_ROOM = 14 -- the cards give this up while the scroll bar shows
 local CARDS_MIN, CARDS_MAX = 2, 5 -- shown before the list scrolls
 local BOTTOM = 12
 
@@ -64,8 +65,9 @@ end
 local function getOrCreateCard(child, idx, cards)
     if cards[idx] then return cards[idx] end
     local card = CreateFrame("Button", nil, child)
-    card:SetSize(CARD_W, CARD_H)
+    card:SetHeight(CARD_H)
     card:SetPoint("TOPLEFT", 0, -(idx - 1) * CARD_STEP)
+    card:SetPoint("TOPRIGHT", 0, -(idx - 1) * CARD_STEP)
     local bg = card:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     NS.setArt(bg, "friends-card-default", "ClickCastList-ButtonBackground")
@@ -186,7 +188,7 @@ local function buildLayersPage()
     scroll:SetPoint("BOTTOMRIGHT", -PAD, BOTTOM)
     scroll:SetPanExtent(CARD_STEP) -- one notch moves one card
     child:SetWidth(CARD_W)
-    page._child, page._cards = child, {}
+    page._scroll, page._child, page._cards = scroll, child, {}
 
     local empty = centered(page, "GameFontDisable", -(LIST_TOP + 24))
     empty:SetWordWrap(true)
@@ -205,7 +207,7 @@ local function selectTab(options)
 end
 
 local function buildTabs()
-    panel._tabLayers = NS.newSideTab(panel, NS.MEDIA .. "logo128", L["Layers"], function()
+    panel._tabLayers = NS.newSideTab(panel, NS.MEDIA .. "logo64", L["Layers"], function()
         selectTab(false)
     end)
     panel._tabLayers:SetPoint("TOPLEFT", panel, "TOPRIGHT", 0, -34)
@@ -255,20 +257,27 @@ local function buildPanel()
     selectTab(false)
 end
 
--- The sorted list is kept until the layer set or zone changes, so a tick
+-- The sorted list is kept until the layers, the zone or yours change, so a tick
 -- allocates no list or sort closure.
-local listDisplay, listDisplayRev, listDisplayZone
-local function displayLayers(zone)
+local listDisplay, listDisplayRev, listDisplayZone, listDisplayCur
+-- Your layer first, then this zone, then the rest.
+local function rank(entry, zone, cur)
+    if cur ~= nil and NS.layerSame(entry.id, cur) then return 1 end
+    return entry.zone == zone and 2 or 3
+end
+
+local function displayLayers(zone, cur)
     local rev = (NS.layerRevision and NS.layerRevision()) or 0
-    if not listDisplay or listDisplayRev ~= rev or listDisplayZone ~= zone then
+    if not listDisplay or listDisplayRev ~= rev or listDisplayZone ~= zone or listDisplayCur ~= cur then
         local list = NS.layerList()
         table.sort(list, function(a, b)
-            local aHere = (a.zone == zone) and 1 or 0
-            local bHere = (b.zone == zone) and 1 or 0
-            if aHere ~= bHere then return aHere > bHere end
+            local aRank, bRank = rank(a, zone, cur), rank(b, zone, cur)
+            if aRank ~= bRank then return aRank < bRank end
+            local aLast, bLast = a.last or 0, b.last or 0
+            if aLast ~= bLast then return aLast > bLast end
             return a.n < b.n
         end)
-        listDisplay, listDisplayRev, listDisplayZone = list, rev, zone
+        listDisplay, listDisplayRev, listDisplayZone, listDisplayCur = list, rev, zone, cur
     end
     return listDisplay
 end
@@ -301,8 +310,8 @@ local function refreshLayerList()
     if not page:IsShown() then return end
     local child, cards = page._child, page._cards
     local zone = NS.playerZoneName()
-    local list = displayLayers(zone)
     local cur = NS.layerCurrent()
+    local list = displayLayers(zone, cur)
     local count = #list
 
     for idx = 1, count do
@@ -316,6 +325,9 @@ local function refreshLayerList()
         page._count = count
         child:SetHeight(math.max(1, count * CARD_STEP))
         page._empty:SetShown(count == 0)
+        local room = count > CARDS_MAX and BAR_ROOM or 0
+        child:SetWidth(CARD_W - room)
+        page._scroll:SetPoint("BOTTOMRIGHT", -PAD - room, BOTTOM)
     end
     setHeight(LIST_TOP + math.min(CARDS_MAX, math.max(CARDS_MIN, count)) * CARD_STEP + BOTTOM)
 end
