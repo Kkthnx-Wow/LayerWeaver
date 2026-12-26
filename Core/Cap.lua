@@ -31,10 +31,10 @@ local function pruneCapList(list, now)
     return write
 end
 
--- Counts one confirmed move in this zone.
-function NS.capRecord()
-    local key = capKey()
-    local now = time()
+-- Counts one confirmed move, in this zone and now unless told otherwise.
+function NS.capRecord(zone, at)
+    local key = zone or capKey()
+    local now = at or time()
     local list = cap[key]
     if not list then
         list = {}

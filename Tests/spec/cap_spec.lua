@@ -43,6 +43,17 @@ describe("zone cap", function()
         end)
     end)
 
+    it("counts a move in the zone and at the time it is given", function()
+        world(function(NS, w)
+            NS.capRecord("The Barrens", w.now - 60)
+            assert.are.equal(base.CAP_TOTAL, (NS.capStatus()))
+            w.zone = "The Barrens"
+            assert.are.equal(base.CAP_TOTAL - 1, (NS.capStatus()))
+            w.now = w.now + 3540
+            assert.are.equal(base.CAP_TOTAL, (NS.capStatus()))
+        end)
+    end)
+
     it("keeps only valid stamps from saved data", function()
         world(function(NS, w)
             NS.capLoad({ cap = { Durotar = { w.now - 5, "x", w.now + 50, w.now - 4000 }, [3] = { w.now }, Ashenvale = "bad" } })

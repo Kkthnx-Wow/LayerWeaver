@@ -85,14 +85,41 @@ function NS.requestInGroup()
     return swapGroup
 end
 
+local function avoidHost(name, layer, secs, isMover)
+    if isSecret(name) or type(name) ~= "string" or not layer then return end
+    local key = normalizeName(name)
+    local now = GetTime()
+    local untilAt = now + (secs or 60)
+    local prev = avoidedHosts[key]
+    if prev and prev.untilAt > untilAt then untilAt = prev.untilAt end
+    avoidedHosts[key] = {
+        layer = layer,
+        untilAt = untilAt,
+        isMover = isMover or (prev and prev.isMover and prev.untilAt > now) or false,
+    }
+end
+
+-- A transfer the server reported is a move even when no creature near us ever
+-- showed the new layer, so it still counts against the zone cap.
+local function dropSwap()
+    local s = swap
+    swap = nil
+    if not (s and s.movedAt) then return end
+    NS.layerOnSwapUnread(s.from, s.movedZone, s.movedAt)
+    -- The layer is unknown, and "?" is only there to rest the host.
+    if s.inviter then avoidHost(s.inviter, "?", CFG.MOVER_FOR, true) end
+end
+
 function NS.requestIsActive()
     if NS.sendBoxPending and NS.sendBoxPending() then return true end
     if not swap then return false end
     local now = GetTime()
     if swap.joinedAt then
+        if not swap.leftAt then return true end
         -- Once the host group is gone a layer read settles the ask. Without
         -- one, a joined ask must not hold Stop and the invite filter forever.
-        if not swap.leftAt or now - swap.leftAt <= CFG.LEFT_GRACE then return true end
+        -- After a move there is nothing left to stop, so it only waits.
+        if now - swap.leftAt <= CFG.LEFT_GRACE then return swap.movedAt == nil end
     elseif NS.requestJoining() then
         return true
     elseif swap.invitedAt and now - swap.invitedAt <= CFG.INVITE_WINDOW then
@@ -102,7 +129,7 @@ function NS.requestIsActive()
         local ttl = swap.where == "direct" and CFG.TTL_DIRECT or CFG.TTL_CHANNEL
         if now - swap.at <= ttl then return true end
     end
-    swap = nil
+    dropSwap()
     return false
 end
 
@@ -163,6 +190,7 @@ end
 function NS.requestTick()
     local now = GetTime()
     NS.whoSweep(now)
+    if swap and swap.leftAt then NS.requestIsActive() end
     for name, at in pairs(heardAt) do
         if now - at > CFG.HEARD_COOLDOWN then heardAt[name] = nil end
     end
@@ -186,20 +214,6 @@ NS.hostSetOwnAskWaiting(ownAskWaiting)
 -- True only while an ask can still take an invite, so an addon that turns
 -- strangers' invites away can let ours through and nothing more.
 NS.requestAwaitingInvite = ownAskWaiting
-
-local function avoidHost(name, layer, secs, isMover)
-    if isSecret(name) or type(name) ~= "string" or not layer then return end
-    local key = normalizeName(name)
-    local now = GetTime()
-    local untilAt = now + (secs or 60)
-    local prev = avoidedHosts[key]
-    if prev and prev.untilAt > untilAt then untilAt = prev.untilAt end
-    avoidedHosts[key] = {
-        layer = layer,
-        untilAt = untilAt,
-        isMover = isMover or (prev and prev.isMover and prev.untilAt > now) or false,
-    }
-end
 
 function NS.requestHostAvoided(name)
     if isSecret(name) or type(name) ~= "string" then return false end
@@ -260,6 +274,7 @@ local function expectEcho(s)
 end
 
 local function startSwap(where, from, want)
+    dropSwap()
     swap = {
         at = GetTime(),
         from = from,
@@ -293,7 +308,7 @@ function NS.requestStop(why)
     end
     if not swap then return false end
     log("ask", "stopped", swap.from, swap.want, why or "user")
-    swap = nil
+    dropSwap()
     if NS.anarchyAskStopped then NS.anarchyAskStopped() end
     NS.requestSetNotice(L["Stopped asking. Any pending invite can still arrive."], 12, L["Stopped"])
     if NS.onRefresh then NS.onRefresh() end
@@ -411,6 +426,8 @@ function NS.requestSwap(wantId)
         return "held"
     end
 
+    -- A move that still waits for its reading must be counted before the cap is.
+    if swap and swap.movedAt then dropSwap() end
     if capBlocked() then return "held" end
 
     local route = NS.sendRoute()
@@ -749,6 +766,9 @@ end
 function NS.requestOnShardTransfer()
     if swap and swap.joinedAt then
         swap.transferred = true
+        if not swap.movedAt then
+            swap.movedAt, swap.movedZone = time(), NS.playerZoneName()
+        end
         scheduleAutoLeave(swap.joinedAt, swap.inviter)
     end
 end

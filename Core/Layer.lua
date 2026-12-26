@@ -586,6 +586,13 @@ function NS.layerOnSwapWorked(newId, fromId, joinedAt, _, wantId)
     NS.log("swapped", fromId, newId, string.format("%.1f s after joining%s", GetTime() - (joinedAt or GetTime()), wantId and (", asked for " .. NS.layerLabel(wantId)) or ""))
 end
 
+-- Called by Request for a move the server reported but no creature confirmed.
+function NS.layerOnSwapUnread(fromId, zone, at)
+    NS.capRecord(zone, at)
+    NS.lifetimeAdd("swaps")
+    NS.log("swapped", fromId, "?", "new layer not read in time")
+end
+
 -- On a private build the current layer cannot be read back after a /reload,
 -- so it is kept briefly in SavedVariables.
 local KEPT_MAX_AGE = 120 -- longest a /reload may take

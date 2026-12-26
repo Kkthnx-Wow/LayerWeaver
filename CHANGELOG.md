@@ -6,6 +6,11 @@
 
 ### Fixed
 
+- On Forever, a swap in a quiet spot was forgotten when no creature showed the
+  new layer within a minute. The server's word now counts, so the moves left
+  in the zone are right.
+- After a swap the button is free for the next one as soon as you have left the
+  group. It used to say Stop until the new layer was read.
 - In an ordinary party, every roster or loot change was treated as joining a
   host. On Classic and TBC that wiped the layer votes and held back NWB layer
   numbers again and again.

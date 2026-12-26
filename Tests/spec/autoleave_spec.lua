@@ -6,15 +6,16 @@
 local base = require("Tests.wow_mock")
 
 local function world(db, fn)
-    local names = { "GetTime", "IsInGroup", "IsInGuild", "LayerWeaverDB" }
+    local names = { "GetTime", "time", "IsInGroup", "IsInGuild", "LayerWeaverDB" }
     local saved = {}
     for _, n in ipairs(names) do
         saved[n] = _G[n]
     end
-    local w = { now = 1000, grouped = false, left = 0, layer = "1-10", timers = {}, swaps = 0 }
+    local w = { now = 1000, grouped = false, left = 0, layer = "1-10", timers = {}, swaps = 0, unread = {} }
     _G.GetTime = function()
         return w.now
     end
+    _G.time = _G.GetTime
     _G.IsInGroup = function()
         return w.grouped
     end
@@ -30,6 +31,9 @@ local function world(db, fn)
         end,
         leaveParty = function()
             w.left = w.left + 1
+        end,
+        layerIsPrivate = function()
+            return true
         end,
         layerCurrent = function()
             return w.layer
@@ -47,6 +51,12 @@ local function world(db, fn)
         layerOnJoinedGroup = function() end,
         layerOnSwapWorked = function()
             w.swaps = w.swaps + 1
+        end,
+        layerOnSwapUnread = function(from, zone, at)
+            w.unread[#w.unread + 1] = { from = from, zone = zone, at = at }
+        end,
+        playerZoneName = function()
+            return w.zone or "The Barrens"
         end,
         capAtLimit = function()
             return false
@@ -102,6 +112,13 @@ local function world(db, fn)
         w.grouped = true
         NS.requestOnGroupJoin("Hosty")
     end
+    -- The server moved us, but no creature nearby shows the new layer.
+    function w.moveUnread()
+        w.layer = nil
+        NS.requestOnShardTransfer()
+        w.grouped = false
+        NS.requestOnGroupLeft()
+    end
     function w.move()
         w.layer = "2-20"
         NS.requestOnShardTransfer()
@@ -150,6 +167,63 @@ describe("auto-leave", function()
             w.grouped = true -- the player's own group
             w.advance(60)
             assert.are.equal(0, w.left)
+        end)
+    end)
+
+    it("counts a move the server reported when no layer is read in time", function()
+        world({ autoLeaveDelay = 10 }, function(NS, w)
+            w.join()
+            w.moveUnread()
+            assert.are.equal("swap", NS.requestRole())
+            w.zone = "Durotar"
+            w.advance(59)
+            NS.requestTick()
+            assert.are.equal(0, #w.unread)
+            w.advance(2)
+            NS.requestTick()
+            NS.requestTick()
+            assert.are.equal(1, #w.unread)
+            assert.are.equal("1-10", w.unread[1].from)
+            assert.are.equal("The Barrens", w.unread[1].zone)
+            assert.is_true(NS.requestHostAvoided("Hosty"))
+        end)
+    end)
+
+    it("counts a late reading once", function()
+        world({ autoLeaveDelay = 10 }, function(NS, w)
+            w.join()
+            w.moveUnread()
+            w.advance(30)
+            w.layer = "2-20"
+            NS.requestOnLayerChanged("2-20")
+            w.advance(60)
+            NS.requestTick()
+            assert.are.equal(1, w.swaps)
+            assert.are.equal(0, #w.unread)
+        end)
+    end)
+
+    it("counts the last move before a new ask starts", function()
+        world({ autoLeaveDelay = 10 }, function(NS, w)
+            w.join()
+            w.moveUnread()
+            NS.requestSwapGuild(nil)
+            assert.are.equal(1, #w.unread)
+            assert.are.equal("stop", NS.requestRole())
+        end)
+    end)
+
+    it("does not count a host who never moved us", function()
+        world({ autoLeaveDelay = 10 }, function(NS, w)
+            w.join()
+            w.layer = nil
+            w.grouped = false
+            NS.requestOnGroupLeft()
+            assert.are.equal("stop", NS.requestRole())
+            w.advance(61)
+            NS.requestTick()
+            assert.are.equal("swap", NS.requestRole())
+            assert.are.equal(0, #w.unread)
         end)
     end)
 end)
