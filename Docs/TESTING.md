@@ -144,6 +144,17 @@ SavedVariables or another addon, test it in the game.
 Run the interop harness after changing `Core/Anarchy.lua` or the ask path:
 `TOC=11509 lua5.1 Tests/anarchy_harness.lua`, and `TOC=16001` for Forever.
 
+`Docs/IN-GAME-CHECKS.md` lists the open live checks for recent changes, with
+the `/dump` lines that settle them. Add to it when a change needs the client.
+
+## Pre-push hook
+
+`Tests/hooks/pre-push` runs before every push once enabled with
+`git config core.hooksPath Tests/hooks`. It runs `Tools/check.sh` when lua5.1,
+luac5.1 and luacheck are on PATH. Otherwise it parses every file with LuaJIT,
+flags `goto` and labels, and runs the specs for each TOC client plus the
+interop harness. Skip it in an emergency with `git push --no-verify`.
+
 ## Releasing
 
 1. Move the `## Unreleased` notes in `CHANGELOG.md` under a heading for the

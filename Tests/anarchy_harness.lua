@@ -1323,5 +1323,123 @@ end
 check("slot 1 channel joined", joinedSlotOne, slotOne)
 check("slot 1 is in the name set", NS.anarchyNames()[1].name == slotOne, NS.anarchyNames()[1].name)
 
+-- A swap counts only for a new reading in the zone the ask came from, and on
+-- Forever an ask with no starting layer waits for the server's transfer.
+if NS.FOREVER then
+    local tag = NS.buildTagWith("LayerWeaver", 0, "42")
+    local worked = 0
+    local realWorked = NS.layerOnSwapWorked
+    NS.layerOnSwapWorked = function(...)
+        worked = worked + 1
+        return realWorked(...)
+    end
+    local function joinHost(host)
+        NS.requestOnEcho("direct", tag)
+        NS.requestOnHeard(host, "111-1", "42", nil, nil, "h")
+        NS.requestOnGroupJoin(host)
+    end
+
+    joinHost("HostB")
+    local st = NS.requestSwapState()
+    if st then st.from = "111-1" end
+    zoneId = 43
+    NS.requestOnLayerChanged("222-2")
+    check("a reading across a zone border is not a swap", worked == 0 and NS.requestSwapState() ~= nil, tostring(worked))
+    local realZone = NS.playerZoneId
+    NS.playerZoneId = function()
+        return nil
+    end
+    NS.requestOnLayerChanged("222-2")
+    NS.playerZoneId = realZone
+    zoneId = 42
+    check("a missing zone reading does not block the swap", worked == 1, tostring(worked))
+    NS.requestOnGroupLeft()
+    advance(61)
+
+    joinHost("HostC")
+    st = NS.requestSwapState()
+    if st then st.from = nil end
+    NS.requestOnLayerChanged("333-3")
+    check("with no starting layer a reading waits for the transfer", worked == 1, tostring(worked))
+    NS.requestOnShardTransfer()
+    NS.requestOnLayerChanged("333-3")
+    check("the transfer lets the reading count", worked == 2, tostring(worked))
+    NS.requestOnGroupLeft()
+    advance(61)
+    NS.layerOnSwapWorked = realWorked
+
+    -- Roster events repeat in any party; a join counts on entering a group
+    -- or while an ask waits for its host.
+    local grouped = false
+    local realInGroup, realUnitName, realJoin = IsInGroup, UnitName, NS.requestOnGroupJoin
+    local joinCalls = 0
+    IsInGroup = function()
+        return grouped
+    end
+    UnitName = function(unit)
+        if unit == "party1" then return "HostG" end
+        return realUnitName(unit)
+    end
+    NS.requestOnGroupJoin = function(...)
+        joinCalls = joinCalls + 1
+        return realJoin(...)
+    end
+    grouped = true
+    fire("GROUP_ROSTER_UPDATE")
+    check("entering a group counts as a join", joinCalls == 1, tostring(joinCalls))
+    fire("GROUP_ROSTER_UPDATE")
+    check("a repeat roster event in a party is not a join", joinCalls == 1, tostring(joinCalls))
+    grouped = false
+    fire("GROUP_ROSTER_UPDATE")
+    grouped = true
+    fire("GROUP_ROSTER_UPDATE")
+    check("leaving and joining again counts again", joinCalls == 2, tostring(joinCalls))
+    grouped = false
+    fire("GROUP_ROSTER_UPDATE")
+    IsInGroup, UnitName, NS.requestOnGroupJoin = realInGroup, realUnitName, realJoin
+end
+
+-- A layer channel join is checked before it is reported, and a chat ask the
+-- server never echoes ends instead of waiting out the ask.
+if not NS.FOREVER then
+    local function noticeHas(text)
+        local n = NS.requestNotice()
+        return type(n) == "string" and string.find(n, text, 1, true) ~= nil, tostring(n)
+    end
+    local savedGeneral = C_ChatInfo.GetGeneralChannelLocalID
+    C_ChatInfo.GetGeneralChannelLocalID = function()
+        return nil
+    end
+    channelIds.layer = nil
+    JoinChannelByName = function() end
+    check("an unjoined layer channel routes to a join", NS.requestSwap() == "joined")
+    advance(3)
+    check("a refused join says so", noticeHas("Could not join the layer channel"))
+    JoinChannelByName = function(name)
+        channelIds[name] = nextChannel
+        nextChannel = nextChannel + 1
+    end
+    NS.requestSwap()
+    advance(3)
+    check("a join that landed says joined", noticeHas("Joined the layer channel"))
+    JoinChannelByName = nil
+
+    local said = {}
+    SendChatMessage = function(msg, kind, _, target)
+        said[#said + 1] = { msg = msg, kind = kind, target = target }
+    end
+    check("a chat ask goes out on the layer channel", NS.requestSwap() == "sent" and #said == 1, tostring(#said))
+    advance(6)
+    check("a chat ask with no echo ends", not NS.requestIsActive())
+    check("a chat ask with no echo says so", noticeHas("did not show in chat"))
+    check("a missed ask can be sent again at once", NS.requestSwap() == "sent")
+    NS.requestOnEcho("layer", said[#said].msg)
+    advance(6)
+    check("an echoed chat ask keeps waiting", NS.requestIsActive())
+    NS.requestStop("test")
+    SendChatMessage = nil
+    C_ChatInfo.GetGeneralChannelLocalID = savedGeneral
+end
+
 print(string.format("%d checks, %d failures (%s)", checks, failures, TOC >= 16000 and "Forever" or "Classic"))
 if failures > 0 then os.exit(1) end

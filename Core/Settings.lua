@@ -8,7 +8,8 @@
 local _, NS = ...
 local isSecret = NS.isSecret
 local stripRealm = NS.stripRealm
-local strlower, strmatch, strgsub, strfind = string.lower, string.match, string.gsub, string.find
+local surnameSep = NS.surnameSep
+local strlower, strmatch, strgsub, strfind, strsub = string.lower, string.match, string.gsub, string.find, string.sub
 local tinsert, tremove = table.insert, table.remove
 local floor = math.floor
 
@@ -210,10 +211,15 @@ end
 function NS.isBlacklisted(name)
     if isSecret(name) or type(name) ~= "string" or next(blacklisted) == nil then return false end
     local lower = strlower(name)
-    return (blacklisted[lower] or blacklisted[strlower(stripRealm(name))]) == true
+    if blacklisted[lower] or blacklisted[strlower(stripRealm(name))] then return true end
+    -- Forever names arrive as "First Surname"; the list holds the first name.
+    if NS.FOREVER then
+        local cut = strfind(lower, surnameSep(), 1, true)
+        if cut and cut > 1 and blacklisted[strsub(lower, 1, cut - 1)] then return true end
+    end
+    return false
 end
 
--- Counts one event toward the lifetime totals.
 function NS.lifetimeAdd(key)
     local life = type(LayerWeaverDB) == "table" and LayerWeaverDB.lifetime
     if type(life) ~= "table" or type(life[key]) ~= "number" then return end

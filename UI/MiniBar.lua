@@ -107,7 +107,8 @@ local function buildMenuRows()
             text = string.format(L["Minimap Button: %s"], onOff(iconShown)),
             run = function()
                 if not NS.minimapToggle then return end
-                NS.minimapToggle()
+                -- Without the icon libraries the toggle changes nothing, so say nothing.
+                if not NS.minimapToggle() then return end
                 if not NS.minimapShown() then NS.say(L["Minimap button hidden. Type /lw minimap or open Options to restore it."]) end
             end,
             close = false,

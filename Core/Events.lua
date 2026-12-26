@@ -282,6 +282,14 @@ local function refresh()
     if NS.onRefresh then NS.onRefresh() end
 end
 
+-- One failing load, login or logout step must not skip the others.
+local function step(fn, arg)
+    if type(fn) ~= "function" then return end
+    xpcall(function()
+        fn(arg)
+    end, NS.reportError)
+end
+
 handlers.ADDON_LOADED = function(name)
     if name ~= ADDON then return end
     -- Every later addon load would otherwise run through this dispatcher.
@@ -293,9 +301,9 @@ handlers.ADDON_LOADED = function(name)
     local yards = LayerWeaverDB.skipNearYards
     if not (yards == 50 or yards == 100 or yards == 150 or yards == 200) then LayerWeaverDB.skipNearYards = nil end
     installFilters()
-    NS.settingsLoadDB()
-    NS.layerLoadDB()
-    NS.hostLoadDB()
+    step(NS.settingsLoadDB)
+    step(NS.layerLoadDB)
+    step(NS.hostLoadDB)
     NS.log("loaded", NS.FOREVER and "Forever" or NS.TBC and "TBC" or "Classic")
 end
 
@@ -315,16 +323,16 @@ handlers.PLAYER_ENTERING_WORLD = function(isInitialLogin, isReloadingUi)
     if NS.Layer_forceRestore then NS.Layer_forceRestore() end
     if not enteredWorldOnce then
         enteredWorldOnce = true
-        NS.hostOnEnterWorld(isInitialLogin == true)
+        step(NS.hostOnEnterWorld, isInitialLogin == true)
         -- Hosting restored from the save notifies no one, and logout undid
         -- the mute, so put it back here.
-        if NS.noticeSyncSounds then NS.noticeSyncSounds() end
-        if NS.anarchyOnEnterWorld then NS.anarchyOnEnterWorld(isReloadingUi == true) end
+        step(NS.noticeSyncSounds)
+        step(NS.anarchyOnEnterWorld, isReloadingUi == true)
         if isReloadingUi == true then
-            NS.layerMarkReload()
-            NS.layerRestoreOwn()
+            step(NS.layerMarkReload)
+            step(NS.layerRestoreOwn)
         else
-            NS.layerDropKept("login")
+            step(NS.layerDropKept, "login")
         end
     end
     NS.layerScanVisible("entering world")
@@ -333,11 +341,11 @@ handlers.PLAYER_ENTERING_WORLD = function(isInitialLogin, isReloadingUi)
 end
 
 handlers.PLAYER_LOGOUT = function()
-    if NS.noticeRestoreSounds then NS.noticeRestoreSounds() end
+    step(NS.noticeRestoreSounds)
     -- Put the plates back before the save.
-    if NS.Layer_forceRestore then NS.Layer_forceRestore() end
-    NS.hostKeep()
-    NS.layerSaveDB()
+    step(NS.Layer_forceRestore)
+    step(NS.hostKeep)
+    step(NS.layerSaveDB)
 end
 
 handlers.GUILD_ROSTER_UPDATE = function()
@@ -408,9 +416,8 @@ handlers.SHARD_TRANSFER = function()
     refresh()
 end
 
--- Request reads the sixth argument as the Forever shard flag. The generated
--- API docs call it allowMultipleRoles, but Forever's saved logs show it false
--- only for a host on the asker's own shard, and true invites moving the asker.
+-- Arg 6 is the Forever shard flag (docs call it allowMultipleRoles): saved logs
+-- show false for a host on the asker's shard, true for one that moves them.
 handlers.PARTY_INVITE_REQUEST = function(inviter, _, _, _, _, shardArg)
     NS.requestOnInvite(inviter, shardArg)
 end
@@ -427,14 +434,21 @@ local function partyLeader()
     return "party1"
 end
 
+-- Roster events repeat in any party, so a join counts only on entering a
+-- group or while an ask waits for its host.
+local wasGrouped = false
 local function onRoster()
     NS.hostOnRoster()
-    if not NS.requestInGroup() and IsInGroup() and not IsInRaid() then
-        local inviter = NS.fullName(partyLeader())
-        if inviter then NS.requestOnGroupJoin(inviter) end
-    elseif not IsInGroup() then
+    local grouped = IsInGroup()
+    if not NS.requestInGroup() and grouped and not IsInRaid() then
+        if not wasGrouped or NS.requestIsActive() then
+            local inviter = NS.fullName(partyLeader())
+            if inviter then NS.requestOnGroupJoin(inviter) end
+        end
+    elseif not grouped then
         NS.requestOnGroupLeft()
     end
+    wasGrouped = grouped and true or false
 end
 handlers.GROUP_ROSTER_UPDATE = onRoster
 handlers.GROUP_JOINED = onRoster

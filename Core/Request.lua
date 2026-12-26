@@ -15,6 +15,8 @@ local CFG = {
     LEAVE_UNMOVED = 4, -- the shortest wait before leaving a host who never moved us
     SAME_CHECK_DELAY = 7, -- warn if still unmoved in host group
     NOTE_WAIT = 0.5,
+    ECHO_WAIT = 5, -- a chat ask that never comes back from the server was not sent
+    JOIN_CHECK = 2, -- seconds before a channel join is checked
     SEEN_MAX = 6, -- max avoid IDs embedded in route tag
     TTL_DIRECT = 120,
     TTL_CHANNEL = 120,
@@ -325,6 +327,19 @@ local function stopWhoSearch()
     whoRelease()
 end
 
+-- A chat ask the server never echoed reached no one, so it ends at once
+-- instead of waiting out the ask.
+local function expectEcho(s)
+    NS.after(CFG.ECHO_WAIT, function()
+        if swap ~= s or s.echoed or s.joinedAt then return end
+        log("ask", "no echo", s.where)
+        swap = nil
+        NS.sendForgetAsk(s.where)
+        if NS.anarchyAskStopped then NS.anarchyAskStopped() end
+        NS.requestSetNotice(L["Your request did not show in chat, so no one saw it. Click Swap Layer to try again."], 20, L["Send failed"])
+    end)
+end
+
 local function startSwap(where, from, want)
     swap = {
         at = GetTime(),
@@ -383,9 +398,8 @@ function NS.requestAction()
     return NS.requestSwap(nil)
 end
 
--- Leaves the host group the chosen delay after joining it. An unmoved
--- guest waits at least LEAVE_UNMOVED, so a short delay cannot leave before
--- the move lands.
+-- Leaves the host group the chosen delay after joining. An unmoved guest waits
+-- at least LEAVE_UNMOVED, so a short delay cannot leave before the move lands.
 local function scheduleAutoLeave(joinedAt, hostName, unmoved)
     if LayerWeaverDB and LayerWeaverDB.autoLeave == false then return end
     local elapsed = GetTime() - (joinedAt or GetTime())
@@ -479,8 +493,20 @@ function NS.requestSwap(wantId)
 
     local route = NS.sendRoute()
     if route == "join_layer" then
-        NS.joinLayerChannel()
-        NS.requestSetNotice(L["Joined the layer channel. Click Swap Layer again."], 15, L["Click again"])
+        if not NS.joinLayerChannel() then
+            NS.requestSetNotice(L["Could not join the layer channel. Type /join layer, then click Swap Layer again."], 20, L["No channel"])
+            return "held"
+        end
+        -- The join lands later, or not at all when the game refuses it.
+        NS.requestSetNotice(L["Joining the layer channel..."], 5, L["Joining..."])
+        NS.after(CFG.JOIN_CHECK, function()
+            if NS.layerChannelId() then
+                NS.requestSetNotice(L["Joined the layer channel. Click Swap Layer again."], 15, L["Click again"])
+            else
+                log("comms", "join", "failed")
+                NS.requestSetNotice(L["Could not join the layer channel. Type /join layer, then click Swap Layer again."], 20, L["No channel"])
+            end
+        end)
         return "joined"
     end
     if not route then
@@ -526,8 +552,12 @@ function NS.requestSwap(wantId)
         -- A restricted realm without /who sends through the chat box.
         local chId = (route == "general") and NS.generalChannelId() or NS.layerChannelId()
         if chId then
-            NS.sendOpenBox(text, "CHANNEL", chId, route, cur, wantId, posText, seenNote(more))
-            NS.requestSetNotice(L["The request is in your chat box. Press Enter to send it."], 60, L["Press Enter"])
+            local opened, typeText = NS.sendOpenBox(text, "CHANNEL", chId, route, cur, wantId, posText, seenNote(more))
+            if opened then
+                NS.requestSetNotice(L["The request is in your chat box. Press Enter to send it."], 60, L["Press Enter"])
+            else
+                NS.requestSetNotice(typeText, 60)
+            end
             return "box"
         end
         NS.requestSetNotice(L["Join General first to send a request."], 20, L["Join General"])
@@ -543,6 +573,7 @@ function NS.requestSwap(wantId)
     end
 
     startSwap(route, cur, wantId)
+    expectEcho(swap)
     NS.requestSetNotice(string.format(L["Asked in %s..."], NS.sendRouteName(route)), 30, L["Waiting..."])
     return "sent"
 end
@@ -571,8 +602,12 @@ function NS.requestSwapGuild(wantId)
     if NS.FOREVER and NS.sendRestricted() then
         -- A guild ask replaces a running zone search, so its whispers stop too.
         stopWhoSearch()
-        NS.sendOpenBox(text, "GUILD", nil, "guild", cur, wantId, posText, seenNote(more))
-        NS.requestSetNotice(L["The guild request is in your chat box. Press Enter to send it."], 60, L["Press Enter"])
+        local opened, typeText = NS.sendOpenBox(text, "GUILD", nil, "guild", cur, wantId, posText, seenNote(more))
+        if opened then
+            NS.requestSetNotice(L["The guild request is in your chat box. Press Enter to send it."], 60, L["Press Enter"])
+        else
+            NS.requestSetNotice(typeText, 60)
+        end
         return "box"
     end
 
@@ -585,12 +620,15 @@ function NS.requestSwapGuild(wantId)
     end
     stopWhoSearch()
     startSwap("guild", cur, wantId)
+    expectEcho(swap)
     NS.requestSetNotice(L["Asked your guild..."], 30, L["Guild ask..."])
     return "sent"
 end
 
 -- Our own chat line came back from the server.
 function NS.requestOnEcho(where, msg)
+    -- Classic asks carry no tag, so any line of ours on the ask's route is its echo.
+    if swap and not swap.echoed and swap.where == where then swap.echoed = true end
     local pend = NS.sendBoxPending and NS.sendBoxPending()
     local tag = NS.parseRouteTag(msg)
     -- A plain line of the player's own on the same route is chat, not the ask.
@@ -768,9 +806,8 @@ function NS.requestWhoBurst(id)
         if raw then
             local norm = normalizeName(raw)
             if not whoAsked[norm] or (now - whoAsked[norm] >= CFG.WHO_ASKED_TTL) then
-                -- The tag names the zone, the layer to avoid and our position,
-                -- so one whisper per target keeps the burst under the addon
-                -- message throttle.
+                -- The tag carries zone, avoid layer and position, so one whisper
+                -- per target keeps the burst under the addon message throttle.
                 local res, why, wait = NS.sendWhisper(raw, askLine)
                 -- A target refused a moment ago is likely offline, so it is
                 -- passed over without stalling everyone queued behind it.
@@ -788,8 +825,8 @@ function NS.requestWhoBurst(id)
                     end
                     return
                 end
-                if res == 3 then
-                    -- Result 3 is a throttle. Keep the player for the next burst.
+                if res == 3 or res == 8 then
+                    -- A throttle. Keep the player for the next burst.
                     whoQueue:push(raw)
                     break
                 end
@@ -1003,7 +1040,6 @@ function NS.requestOnGroupJoin(inviterRaw)
         if swap == s then NS.layerScanVisible("joined +3s") end
     end)
 
-    -- Warn when SAME_CHECK_DELAY passes with no move.
     NS.after(CFG.SAME_CHECK_DELAY, function()
         if swap == s and swapGroup and not s.transferred then NS.requestSetNotice(L["No layer change yet. The host may share your layer."], 25, L["Same layer?"]) end
     end)
@@ -1042,6 +1078,13 @@ end
 function NS.requestOnLayerChanged(newId)
     if not (swap and swap.joinedAt) then return end
     if NS.layerSame(newId, swap.from) then return end
+    -- A reading in another zone is a border, not a swap.
+    -- A missing zone reading (a loading screen) does not block the swap.
+    local here = NS.playerZoneId()
+    if here and swap.zone ~= "?" and tostring(here) ~= swap.zone then return end
+    -- With no starting layer the first reading proves nothing on Forever until
+    -- the server reports a transfer.
+    if swap.from == nil and NS.FOREVER and not swap.transferred then return end
 
     local now = GetTime()
     local duration = now - swap.joinedAt

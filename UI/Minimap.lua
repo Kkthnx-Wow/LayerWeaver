@@ -18,23 +18,30 @@ local function getLibs()
 end
 
 function NS.minimapShown()
+    -- Without the icon libraries there is no button to show.
+    local LDB, icons = getLibs()
+    if not (LDB and icons) then return false end
     local cfg = LayerWeaverDB and LayerWeaverDB.minimap
     return not (type(cfg) == "table" and cfg.hide == true)
 end
 
 function NS.minimapToggle()
-    local _, icons = getLibs()
+    local LDB, icons = getLibs()
+    -- With no button to show, the hidden setting is left alone.
+    if not (LDB and icons) then
+        if NS.onRefresh then NS.onRefresh() end
+        return false
+    end
     LayerWeaverDB = LayerWeaverDB or {}
     if type(LayerWeaverDB.minimap) ~= "table" then LayerWeaverDB.minimap = {} end
     LayerWeaverDB.minimap.hide = not LayerWeaverDB.minimap.hide
-    if icons then
-        if LayerWeaverDB.minimap.hide then
-            icons:Hide(LDB_NAME)
-        else
-            icons:Show(LDB_NAME)
-        end
+    if LayerWeaverDB.minimap.hide then
+        icons:Hide(LDB_NAME)
+    else
+        icons:Show(LDB_NAME)
     end
     if NS.onRefresh then NS.onRefresh() end
+    return true
 end
 
 function NS.minimapRefresh()

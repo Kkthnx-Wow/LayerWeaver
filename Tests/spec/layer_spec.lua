@@ -64,3 +64,26 @@ describe("layer tooltip text", function()
         assert.is_false(otherOurs)
     end)
 end)
+
+describe("zone cap", function()
+    it("times the reset from the cap's own oldest move when extra stamps are stored", function()
+        local savedTime = _G.time
+        _G.time = function()
+            return 5000
+        end
+        -- Twelve moves inside the hour, two more than the cap of ten.
+        local stamps = {}
+        for i = 1, 12 do
+            stamps[i] = 2000 + i * 100
+        end
+        _G.LayerWeaverDB = { cap = { [NS.playerZoneName()] = stamps } }
+        local ok, err = pcall(NS.layerLoadDB)
+        local remaining, resetIn = NS.capStatus()
+        _G.time = savedTime
+        _G.LayerWeaverDB = nil
+        assert(ok, err)
+        assert.are.equal(0, remaining)
+        -- The third stamp (2300) is the oldest of the newest ten: 3600 - (5000 - 2300).
+        assert.are.equal(900, resetIn)
+    end)
+end)

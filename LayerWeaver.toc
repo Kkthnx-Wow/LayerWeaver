@@ -1,6 +1,6 @@
 ## Interface: 11509, 16001, 20506
 ## Title: LayerWeaver
-## Notes: Layer management for WoW Forever, Classic Era and TBC Anniversary. Shows your layer, hosts swaps, tracks the zone cap. /lw
+## Notes: Layer management for WoW Forever, Classic Era and TBC Anniversary. Shows your layer, swaps you to another, hosts swaps for others and tracks the zone cap. /lw
 ## Version: 1.0.0
 ## Author: Josh 'Kkthnx' Russell
 ## X-Copyright: Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.

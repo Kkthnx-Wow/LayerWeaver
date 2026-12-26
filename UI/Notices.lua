@@ -59,10 +59,9 @@ function NS.tooltipInit()
     end
 end
 
--- Layer change alert. Only a change inside one zone is news. A first read
--- after login or a loading screen into another zone is not.
--- ALARM_CLOCK_WARNING_3. Its id is in the Classic and Anniversary sound
--- tables, and the client's own constant wins where it has one.
+-- Only a layer change within one zone alerts, not a first read after a load.
+-- ALARM_CLOCK_WARNING_3: id from the Classic and Anniversary sound tables;
+-- the client's own constant wins.
 local ALERT_SOUND = (type(SOUNDKIT) == "table" and type(SOUNDKIT.ALARM_CLOCK_WARNING_3) == "number") and SOUNDKIT.ALARM_CLOCK_WARNING_3 or 12889
 local lastId, lastZone = nil, nil
 
@@ -79,10 +78,8 @@ function NS.noticeLayerChanged(newId, zone)
     if db.alertSound == true and type(PlaySound) == "function" then pcall(PlaySound, ALERT_SOUND, "Master") end
 end
 
--- Group sound mute. The invite chime, which is also the accept chime, and
--- each race's "already in a group" and "party full" voice lines. Hosting
--- sends many invites, so these repeat. Ids come from the client file list.
--- Muting a file a client lacks does nothing.
+-- Hosting repeats the invite/accept chime and each race's "already in a group"
+-- and "party full" lines. Ids from the client file list; a missing file is a no-op.
 local GROUP_SOUNDS = {
     567451, -- sound/interface/iplayerinvitea.ogg
     539218,

@@ -8,18 +8,18 @@ Classic Era and TBC Anniversary.
 
 ## What it does
 
-- **Shows your layer.** It reads the layer from creatures around you, needs
-  two of them to agree before it trusts a reading, and puts the result on the
-  panel, the mini bar, the minimap button and creature tooltips.
-- **Swaps you.** Press Swap Layer and it asks players in your zone, or only
+- It reads your layer from creatures around you, needs two of them to agree
+  before it trusts a reading, and puts the result on the panel, the mini bar,
+  the minimap button and creature tooltips.
+- Press Swap Layer and it asks players in your zone, or only
   your guild, for an invite. An invite from someone on your own layer is turned
   down when the client can tell, and on Forever the host group is left on its
   own once you have moved.
-- **Hosts for others.** Turn Host on and it answers other players' asks with an
+- Turn Host on and it answers other players' asks with an
   invite. Guests leave once they have moved, and turning Host off or
   `/lw kick` removes any who stay. It pauses in combat, in queues and while
   your own ask is running.
-- **Tracks the zone cap.** The game allows only a few layer moves per zone in
+- The game allows only a few layer moves per zone in
   an hour. LayerWeaver counts yours and shows when the next one frees up.
 
 ## Getting started

@@ -231,7 +231,8 @@ function NS.capStatus()
     end
     local remaining = math.max(0, CAP_MOVES - #list)
     local resetIn
-    if remaining <= 0 then resetIn = CAP_WINDOW - (now - list[1]) end
+    -- With extra stamps stored, a slot frees when the cap's own oldest expires.
+    if remaining <= 0 then resetIn = CAP_WINDOW - (now - list[#list - CAP_MOVES + 1]) end
     return remaining, resetIn
 end
 
@@ -387,8 +388,14 @@ end
 local restoreWaiting = false
 
 local function putPlatesBack()
-    if savedFriends then cvarSet("nameplateShowFriends", savedFriends) end
-    if savedEnemies then cvarSet("nameplateShowEnemies", savedEnemies) end
+    local ok = true
+    if savedFriends and not cvarSet("nameplateShowFriends", savedFriends) then ok = false end
+    if savedEnemies and not cvarSet("nameplateShowEnemies", savedEnemies) then ok = false end
+    -- A refused write keeps the saved copy, so the next login tries again.
+    if not ok then
+        NS.log("plates", "restore failed")
+        return
+    end
     savedFriends, savedEnemies = nil, nil
     restoreWaiting = false
     if type(LayerWeaverDB) == "table" then LayerWeaverDB.platesSaved = nil end
@@ -408,6 +415,10 @@ function NS.Layer_forceRestore()
     putPlatesBack()
 end
 
+local function scanPlates()
+    NS.layerScanVisible("plates")
+end
+
 local function forceScan(why)
     -- A new read would save the forced state over a held restore.
     if forcing or restoreWaiting or current ~= nil then return end
@@ -423,11 +434,14 @@ local function forceScan(why)
         return
     end
 
+    -- Saved first, so a disconnect during the read still restores at login.
+    if type(LayerWeaverDB) == "table" then LayerWeaverDB.platesSaved = { friends = savedFriends, enemies = savedEnemies } end
     local shown = false
     if savedFriends and savedFriends ~= "1" then shown = cvarSet("nameplateShowFriends", "1") or shown end
     if savedEnemies and savedEnemies ~= "1" then shown = cvarSet("nameplateShowEnemies", "1") or shown end
     if not shown then
         savedFriends, savedEnemies = nil, nil
+        if type(LayerWeaverDB) == "table" then LayerWeaverDB.platesSaved = nil end
         return
     end
 
@@ -436,7 +450,7 @@ local function forceScan(why)
     NS.after(PLATES_FOR, function()
         if not forcing then return end
         -- A read error must not leave the plates forced.
-        pcall(NS.layerScanVisible, "plates")
+        xpcall(scanPlates, NS.reportError)
         NS.Layer_forceRestore()
     end)
 end
@@ -530,7 +544,7 @@ function NS.layerObserve(unit, given)
     local sinceBorder = now - (NS.borderAt or -1000)
     -- A forced read trusts one creature, since a quiet zone may hold only one.
     local calm = (forcing or ((sinceShard >= STALE_FOR or (sinceShard >= SHARD_QUIET and not (shardSeen and shardSeen[guid]))) and sinceBorder >= BORDER_QUIET))
-        and not (stale and stale.guid[guid])
+        and not (stale and now < stale.untilAt and stale.guid[guid])
         and not (borderSeen and borderSeen[guid])
 
     if voted[guid] then
@@ -760,7 +774,7 @@ function NS.layerLoadDB()
                 -- A renumbered entry gets the letter of its new number.
                 l.letter = (not renumbered and type(l.letter) == "string" and l.letter ~= "" and #l.letter <= 3) and l.letter or letterFor(n)
                 l.zone = (type(l.zone) == "string" and l.zone ~= "") and l.zone or nil
-                l.nwb = (type(l.nwb) == "number" and l.nwb >= 1 and l.nwb <= 20) and math.floor(l.nwb) or nil
+                l.nwb = (type(l.nwb) == "number" and l.nwb >= 1 and l.nwb <= NS.NWB_MAX) and math.floor(l.nwb) or nil
                 layers[id] = l
             end
         end

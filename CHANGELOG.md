@@ -2,6 +2,66 @@
 
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- In an ordinary party, every roster or loot change was treated as joining a
+  host. On Classic and TBC that wiped the layer votes and held back NWB layer
+  numbers again and again.
+- A swap is no longer reported when you only cross into another zone while in
+  the host group. On Forever, an ask that started with no layer reading now
+  waits for the server's transfer before it counts as a swap.
+- "Resets in" for the zone cap is right when more moves are stored than the
+  cap allows.
+- Creatures seen during an earlier layer transfer can count toward a layer
+  reading again after a wait.
+- A disconnect during the short nameplate read no longer leaves friendly
+  nameplates switched on after the next login.
+- A blacklisted Forever player is matched by first name when their surname
+  comes with it.
+- LayerAnarchy channels kept across a reload are now left when hosting is
+  off, instead of staying joined for the session.
+- LayerAnarchy hosts that report a subzone map are now picked for a direct ask.
+- Invite and refusal lines from clients that use numbered placeholders are
+  recognized, and the player name is read from the right place when a
+  translation reorders them.
+- LayerAnarchy channels wait up to 15 seconds after login for the zone's
+  General channel, so they no longer take /1 from it.
+- Going Back from Options redraws the layer list.
+- The Options checkbox no longer shows the minimap button as on when the icon
+  libraries are missing.
+- An error in one login or logout step no longer skips the rest, so layers and
+  zone cap moves are still saved.
+- An invite the game refused no longer counts as a guest, holds a slot or
+  blocks asking that player again.
+- Players skipped by a send throttle during a zone search are asked in the
+  next round.
+- A nameplate setting the game refused to restore is tried again at the next
+  login.
+- Turning the minimap button on or off without the icon libraries no longer
+  changes the saved setting.
+- Swap Layer checks the layer channel join before saying "Joined". When the
+  game refuses the join, it says so and how to join by hand.
+- An ask typed into chat that never shows up there ends after 5 seconds with a
+  notice, instead of waiting 30 seconds for invites that cannot come.
+- When the chat box cannot be opened, the request shows the line to type
+  instead of saying it is in your chat box.
+
+### Changed
+
+- Clearer wording for the list entry error, the combat pause and mute sound
+  tooltips, and the LayerAnarchy option, now "Host for LayerAnarchy".
+
+### Safety checks
+
+- The chat filters skip a channel name the game hides from addons.
+- The saved log keeps only plain text, numbers and true/false values.
+- Countdowns, NWB layer numbers and map lookups refuse NaN, infinite or
+  missing values.
+- Errors in the nameplate read and in guild ask notes now show as Lua errors
+  instead of being dropped.
+
 ## 1.0.0
 
 The first public release, for WoW Forever, Classic Era and TBC Anniversary.

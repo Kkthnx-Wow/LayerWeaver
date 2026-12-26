@@ -157,9 +157,8 @@ function NS.themeButton(btn)
     btn:HookScript("OnLeave", buttonLeave)
 end
 
--- A style is { bg, brd, brdA, txt }. The panel refreshes every second, so
--- an unchanged style is skipped, and a hovered button keeps its highlight
--- until buttonLeave puts the new colors on.
+-- A style is { bg, brd, brdA, txt }. An unchanged style is skipped on the 1 s
+-- refresh, and a hovered button keeps its highlight until buttonLeave.
 function NS.themeButtonState(btn, style)
     if btn._style == style then return end
     btn._style = style

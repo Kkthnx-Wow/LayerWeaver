@@ -470,6 +470,11 @@ local function invite(normName, rawTarget, source)
         return
     end
     lastInviteAt = now
+    local inviteArg = rawTarget or (notes[normName] and notes[normName].from) or normName
+    local called, err = NS.inviteUnit(inviteArg)
+    log("invite", normName, called and "called" or ("error: " .. tostring(err)), source)
+    -- A refused call leaves no guest, no slot and no cooldown behind.
+    if not called then return end
     lastInvite[normName] = now
     pending[normName] = now
     hosted[normName] = true
@@ -477,11 +482,7 @@ local function invite(normName, rawTarget, source)
     if NS.FOREVER and NS.sendRestricted() then sentTimes[#sentTimes + 1] = now end
     stats.invites = stats.invites + 1
     NS.lifetimeAdd("invites")
-
-    local inviteArg = rawTarget or (notes[normName] and notes[normName].from) or normName
-    local called, err = NS.inviteUnit(inviteArg)
-    log("invite", normName, called and "called" or ("error: " .. tostring(err)), source)
-    if called and onInviteSent then onInviteSent(normName) end
+    if onInviteSent then onInviteSent(normName) end
 
     NS.after(0.5, function()
         local m = NS.groupMembers()

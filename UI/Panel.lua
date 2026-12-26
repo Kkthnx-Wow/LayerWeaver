@@ -307,17 +307,25 @@ local function buildSettingsPane(parent)
     flagRow(child, nextY(), "alertSound", false, L["Play a sound on layer change"], L["Play a short sound when your layer changes inside a zone."])
 
     header(L["WHEN YOU HOST"])
-    flagRow(child, nextY(), "combatPause", true, L["Pause hosting in combat"], L["Avoid inviting guests during combat and for 2s afterward."])
+    flagRow(child, nextY(), "combatPause", true, L["Pause hosting in combat"], L["Do not invite guests during combat or for 2s after it."])
     flagRow(child, nextY(), "hostGuildOnly", false, L["Host guild members only"], L["Invite only players in your guild. Everyone else is told no host is free."], function(v)
         if v then NS.requestGuildRoster() end
     end)
     -- A client without the mute call gets no row rather than a dead one.
     if NS.noticeCanMute and NS.noticeCanMute() then
-        flagRow(child, nextY(), "muteGroupSounds", false, L["Mute group sounds"], L["Silence the invite chime and the party full and already in a group voice lines while you host."], function()
-            NS.noticeSyncSounds()
-        end)
+        flagRow(
+            child,
+            nextY(),
+            "muteGroupSounds",
+            false,
+            L["Mute group sounds"],
+            L["While you host, silence the invite chime and the voice lines for a full party or a player already in a group."],
+            function()
+                NS.noticeSyncSounds()
+            end
+        )
     end
-    newCheckRow(child, nextY(), L["Host to LayerAnarchy"], function()
+    newCheckRow(child, nextY(), L["Host for LayerAnarchy"], function()
         if NS.anarchyOn and not NS.anarchyOn() then return false end
         return settingsDB().interopAnarchy ~= false
     end, function(v)
@@ -577,7 +585,12 @@ local function buildPanel()
         panel._settings:SetShown(showCfg)
         panel._body:SetShown(not showCfg)
         setText(cfgBtn._label, showCfg and L["Back"] or L["Options"])
-        if showCfg then refreshSettings() end
+        -- The layer list skips work while hidden, so Back redraws it.
+        if showCfg then
+            refreshSettings()
+        else
+            refreshPanel()
+        end
     end)
 
     -- The three actions share the content width.

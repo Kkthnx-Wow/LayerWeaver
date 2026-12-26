@@ -227,7 +227,8 @@ end
 -- Needs a hardware event.
 function NS.joinLayerChannel()
     if type(JoinChannelByName) == "function" then
-        pcall(JoinChannelByName, NS.LAYER_CHANNEL)
+        local ok = pcall(JoinChannelByName, NS.LAYER_CHANNEL)
+        if not ok then return false end
         -- Clear transient channel marks so the new id is tried at once.
         local marks = comms.CHANNEL
         if marks then
@@ -404,9 +405,8 @@ function NS.buildAskText(wantId, fromId, more, pos, route)
     end
 
     text = line(count)
-    -- The client drops a line over 255 bytes, and the chat box route puts a
-    -- slash command in front. Trim trailing avoid ids until it fits, never
-    -- the zone, want or rules mark.
+    -- The client drops a line over 255 bytes (see ASK_MAX). Trim trailing avoid
+    -- ids until it fits, never the zone, want or rules mark.
     while #text > ASK_MAX and count > 0 do
         count = count - 1
         text = line(count)
@@ -502,6 +502,10 @@ end
 function NS.sendOpenBox(line, kind, channel, where, fromId, wantId, posText, seenText)
     local prefix = kind == "GUILD" and (SLASH_GUILD1 or "/g") or ("/" .. tostring(channel))
     local fullText = prefix .. " " .. line
+    local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+    -- Without a chat box to open, the player types the line; its tag still
+    -- starts the ask when it comes back.
+    if type(open) ~= "function" then return false, string.format(L["Type in chat: %s"], fullText) end
     boxSeq = boxSeq + 1
     local id = boxSeq
     boxPending = {
@@ -518,8 +522,6 @@ function NS.sendOpenBox(line, kind, channel, where, fromId, wantId, posText, see
         at = GetTime(),
     }
     NS.log("ask", "in chat box", fromId, wantId, where)
-    local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
-    if type(open) ~= "function" then return false, string.format(L["Type in chat: %s"], fullText) end
     NS.after(0, function()
         if not (boxPending and boxPending.id == id) then return end
         pcall(open, fullText, DEFAULT_CHAT_FRAME)
@@ -537,7 +539,9 @@ function NS.sendPreSend(box)
         if p.kind == "GUILD" and not p.notesAt then
             p.notesAt = GetTime()
             -- A failed note must not stop the chat box from sending the ask.
-            pcall(NS.sendAskNotes, NS.sendGuild, p.posText, p.want, p.from, p.seenText)
+            xpcall(function()
+                NS.sendAskNotes(NS.sendGuild, p.posText, p.want, p.from, p.seenText)
+            end, NS.reportError)
         end
     end
 end
@@ -552,7 +556,8 @@ end
 
 function NS.filterChatLine(_, ev, msg, author, _, _, _, _, _, _, channelBase)
     -- LayerAnarchy protocol channels are hidden. The bare "layer" channel is chat.
-    if type(channelBase) == "string" and NS.anarchyChannels then
+    -- A secret key would throw on the index, so it is checked first.
+    if not isSecret(channelBase) and type(channelBase) == "string" and NS.anarchyChannels then
         local entry = NS.anarchyChannels[channelBase]
         if entry and not entry.chat then return true end
     end
@@ -584,13 +589,26 @@ local function sysPattern(key)
     local g = _G[key]
     if isSecret(g) or type(g) ~= "string" or g == "" then return nil end
     local c = patterns[key]
-    if c and c.from == g then return c.pat end
-    local t = string.gsub(stripMarkup(g), "%.$", "")
+    if c and c.from == g then return c.pat, c.first end
+    -- Captures come out in text order. A locale may write "%2$s ... %1$s",
+    -- so remember which capture holds the first argument.
+    -- Counted after markup goes, since a player link drops one capture.
+    local plain = stripMarkup(g)
+    local first, n, found = 1, 0, false
+    for d in string.gmatch(plain, "%%(%d*)%$?s") do
+        n = n + 1
+        if d == "1" and not found then
+            first, found = n, true
+        end
+    end
+    local t = string.gsub(plain, "%.$", "")
     t = string.gsub(t, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
     t = string.gsub(t, "%%%%s", "(.-)")
+    -- Some locales use positional specifiers such as %1$s.
+    t = string.gsub(t, "%%%%%d%%%$s", "(.-)")
     t = "^" .. string.gsub(t, "^%s+", "") .. "%.?$"
-    patterns[key] = { from = g, pat = t }
-    return t
+    patterns[key] = { from = g, pat = t, first = first }
+    return t, first
 end
 
 local function plainSysText(t)
@@ -604,8 +622,8 @@ NS.plainSysText = plainSysText
 -- each group of system lines is one loop.
 local function sysMatchAny(keys, plain)
     for i = 1, #keys do
-        local p = sysPattern(keys[i])
-        local name = p and string.match(plain, p)
+        local p, first = sysPattern(keys[i])
+        local name = p and select(first, string.match(plain, p))
         if name then return name end
     end
     return nil
@@ -690,8 +708,8 @@ function NS.filterSystemLine(_, _, text)
         return (onlyOurs or inSwapGrp) and true or false
     end
 
-    local pGone = sysPattern("ERR_CHAT_PLAYER_NOT_FOUND_S")
-    name = pGone and string.match(plain, pGone)
+    local pGone, goneFirst = sysPattern("ERR_CHAT_PLAYER_NOT_FOUND_S")
+    name = pGone and select(goneFirst, string.match(plain, pGone))
     if name and NS.FOREVER and NS.requestWasAsked then return NS.requestWasAsked(NS.stripBrackets(name), now) end
 
     return false

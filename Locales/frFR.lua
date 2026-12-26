@@ -66,6 +66,10 @@ L["Layer cap reached for this zone."] = "Limite de changements atteinte pour cet
 L["Resets in %d min."] = "Réinitialisation dans %d min."
 L["Cap reached"] = "Limite atteinte"
 L["Joined the layer channel. Click Swap Layer again."] = "Canal layer rejoint. Cliquez à nouveau sur Changer de layer."
+L["Joining the layer channel..."] = "Connexion au canal layer..."
+L["Could not join the layer channel. Type /join layer, then click Swap Layer again."] = "Impossible de rejoindre le canal layer. Tapez /join layer, puis cliquez à nouveau sur Changer de layer."
+L["Your request did not show in chat, so no one saw it. Click Swap Layer to try again."] =
+    "Votre demande n'est pas apparue dans le chat, personne ne l'a vue. Cliquez sur Changer de layer pour réessayer."
 L["Click again"] = "Recliquez"
 L["No channel available (join General or type /join layer)."] = "Aucun canal disponible (rejoignez Général ou tapez /join layer)."
 L["No channel"] = "Aucun canal"
@@ -195,13 +199,13 @@ L["Play a sound on layer change"] = "Son au changement de layer"
 L["Play a short sound when your layer changes inside a zone."] = "Joue un son court quand votre layer change dans une zone."
 L["WHEN YOU HOST"] = "QUAND VOUS ÊTES HÔTE"
 L["Pause hosting in combat"] = "Pause de l'hôte en combat"
-L["Avoid inviting guests during combat and for 2s afterward."] = "Évite d'inviter pendant le combat et 2s après."
+L["Do not invite guests during combat or for 2s after it."] = "Évite d'inviter pendant le combat et 2s après."
 L["Host guild members only"] = "Hôte pour la guilde uniquement"
 L["Invite only players in your guild. Everyone else is told no host is free."] = "Invite seulement les joueurs de votre guilde. Les autres apprennent qu'aucun hôte n'est libre."
 L["Mute group sounds"] = "Couper les sons de groupe"
-L["Silence the invite chime and the party full and already in a group voice lines while you host."] =
+L["While you host, silence the invite chime and the voice lines for a full party or a player already in a group."] =
     "Coupe le son d'invitation et les répliques vocales groupe complet et déjà en groupe pendant que vous êtes hôte."
-L["Host to LayerAnarchy"] = "Hôte pour LayerAnarchy"
+L["Host for LayerAnarchy"] = "Hôte pour LayerAnarchy"
 L["LayerAnarchy is loaded, so it does the talking for now."] = "LayerAnarchy est chargé, il gère les échanges pour l'instant."
 L["Host for LayerAnarchy users on its Forever Layer Hop, VoidNet and AutoLayer networks, and join their layer channels so they can find you. Turns off while LayerAnarchy is loaded."] =
     "Hôte pour les utilisateurs de LayerAnarchy sur ses réseaux Forever Layer Hop, VoidNet et AutoLayer, et rejoint leurs canaux layer pour qu'ils vous trouvent. Se désactive quand LayerAnarchy est chargé."
@@ -247,7 +251,7 @@ L["%s: %s"] = "%s : %s"
 L["Ask words"] = "Mots de demande"
 L["Blocked words"] = "Mots bloqués"
 L["Blacklist"] = "Liste noire"
-L["Not added. Words are 2 to 24 letters, blocked words or phrases 2 to 40 letters, digits and spaces, and names have no spaces."] =
+L["Not added. Ask words: one word, 2 to 24 letters. Blocked words: 2 to 40 letters, digits or spaces. Names: no spaces."] =
     "Non ajouté. Mots de 2 à 24 lettres, mots ou phrases bloqués de 2 à 40 lettres, chiffres et espaces, et noms sans espaces."
 L["Already on the list."] = "Déjà dans la liste."
 L["The list is full. Remove an entry first."] = "La liste est pleine. Retirez d'abord une entrée."

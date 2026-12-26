@@ -67,6 +67,11 @@ L["Resets in %d min."] = "Сброс через %d мин."
 L["Cap reached"] = "Лимит"
 L["Joined the layer channel. Click Swap Layer again."] = 'Вы вошли в канал слоев. Снова нажмите "Сменить слой".'
 L["Click again"] = "Еще раз"
+L["Joining the layer channel..."] = "Вход в канал слоев..."
+L["Could not join the layer channel. Type /join layer, then click Swap Layer again."] =
+    'Не удалось войти в канал слоев. Введите /join layer и снова нажмите "Сменить слой".'
+L["Your request did not show in chat, so no one saw it. Click Swap Layer to try again."] =
+    'Ваш запрос не появился в чате, поэтому его никто не увидел. Нажмите "Сменить слой", чтобы попробовать снова.'
 L["No channel available (join General or type /join layer)."] = "Нет канала (войдите в Общий или введите /join layer)."
 L["No channel"] = "Нет канала"
 L["Please wait %ds before asking again."] = "Подождите %d с перед новым запросом."
@@ -199,14 +204,14 @@ L["Play a sound on layer change"] = "Звук при смене слоя"
 L["Play a short sound when your layer changes inside a zone."] = "Короткий звук при смене слоя внутри зоны."
 L["WHEN YOU HOST"] = "КОГДА ВЫ ХОСТ"
 L["Pause hosting in combat"] = "Пауза хоста в бою"
-L["Avoid inviting guests during combat and for 2s afterward."] = "Не приглашать гостей в бою и 2 с после него."
+L["Do not invite guests during combat or for 2s after it."] = "Не приглашать гостей в бою и 2 с после него."
 L["Host guild members only"] = "Хост только для гильдии"
 L["Invite only players in your guild. Everyone else is told no host is free."] =
     "Приглашать только игроков вашей гильдии. Остальным отвечать, что свободного хоста нет."
 L["Mute group sounds"] = "Глушить звуки группы"
-L["Silence the invite chime and the party full and already in a group voice lines while you host."] =
+L["While you host, silence the invite chime and the voice lines for a full party or a player already in a group."] =
     "Глушить звук приглашения и реплики о полной группе и уже состоящем в группе, пока вы хост."
-L["Host to LayerAnarchy"] = "Хост для LayerAnarchy"
+L["Host for LayerAnarchy"] = "Хост для LayerAnarchy"
 L["LayerAnarchy is loaded, so it does the talking for now."] = "LayerAnarchy загружен, поэтому пока общается он."
 L["Host for LayerAnarchy users on its Forever Layer Hop, VoidNet and AutoLayer networks, and join their layer channels so they can find you. Turns off while LayerAnarchy is loaded."] =
     "Быть хостом для пользователей LayerAnarchy в сетях Forever Layer Hop, VoidNet и AutoLayer и входить в их каналы слоев, чтобы вас находили. Отключается, пока загружен LayerAnarchy."
@@ -252,7 +257,7 @@ L["%s: %s"] = "%s: %s"
 L["Ask words"] = "Слова запроса"
 L["Blocked words"] = "Стоп-слова"
 L["Blacklist"] = "Черный список"
-L["Not added. Words are 2 to 24 letters, blocked words or phrases 2 to 40 letters, digits and spaces, and names have no spaces."] =
+L["Not added. Ask words: one word, 2 to 24 letters. Blocked words: 2 to 40 letters, digits or spaces. Names: no spaces."] =
     "Не добавлено. Слова от 2 до 24 букв, стоп-слова и фразы от 2 до 40 букв, цифр и пробелов, имена без пробелов."
 L["Already on the list."] = "Уже в списке."
 L["The list is full. Remove an entry first."] = "Список полон. Сначала удалите запись."

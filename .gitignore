@@ -8,5 +8,6 @@ dist/
 
 # Local only, never published.
 AGENTS.md
+anti-slop/
 .cloud-attachments/
 .freebuff/

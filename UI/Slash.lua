@@ -55,7 +55,7 @@ local LISTS = {
     blacklist = { kind = "player", name = L["Blacklist"] },
 }
 local LIST_REFUSED = {
-    bad = L["Not added. Words are 2 to 24 letters, blocked words or phrases 2 to 40 letters, digits and spaces, and names have no spaces."],
+    bad = L["Not added. Ask words: one word, 2 to 24 letters. Blocked words: 2 to 40 letters, digits or spaces. Names: no spaces."],
     dup = L["Already on the list."],
     full = L["The list is full. Remove an entry first."],
 }

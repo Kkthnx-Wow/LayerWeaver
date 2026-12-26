@@ -28,7 +28,7 @@ command list.
 | `/lw blacklist [add\|del <name>]` | List, add or remove players you never invite. A bare name matches that player on any realm. |
 | `/lw tooltip` | Toggle the layer line on creature tooltips. On by default. |
 | `/lw alert` | Toggle the message and sound when your layer changes inside a zone. |
-| `/lw mute` | Toggle muting the invite chime and the party full and already in a group voice lines while you host. |
+| `/lw mute` | Toggle muting the invite chime and the voice lines for a full party or a player already in a group while you host. |
 | `/lw delay [seconds]` | Set the auto-leave wait to 2, 4, 6, 8, 10, 15 or 20 seconds, or step to the next one. |
 | `/lw stats [reset]` | Report this session's and the lifetime counts, or reset the lifetime counts. |
 | `/lw log [count]` | List the newest saved log entries, 5 by default and at most 50. |

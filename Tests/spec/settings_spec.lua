@@ -124,6 +124,17 @@ describe("settings", function()
         NS.setSecret(nil)
     end)
 
+    it("matches a Forever first name that arrives with its surname", function()
+        load({})
+        NS.listAdd("player", "Bob")
+        local saved = NS.FOREVER
+        NS.FOREVER = true
+        local hit, other = NS.isBlacklisted("Bob Smith"), NS.isBlacklisted("Bobby Smith")
+        NS.FOREVER = saved
+        assert.is_true(hit)
+        assert.is_false(other)
+    end)
+
     it("repairs lifetime counters and counts up", function()
         local db = load({ lifetime = { requests = 3, invites = -1, joined = 0 / 0, swaps = 1.5, asks = "9", since = 500 } })
         assert.are.equal(3, db.lifetime.requests)

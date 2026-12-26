@@ -45,6 +45,7 @@ local CFG = {
     JOIN_SPACING = 0.35,
     JOIN_RETRY = 900,
     JOIN_SETTLE = 1,
+    GENERAL_WAIT = 15,
     HOUR = 3600,
     GUEST_FOR = 90,
     GUEST_TICK = 5,
@@ -68,7 +69,7 @@ local channels = NS.anarchyChannels
 
 local function send(prefix, text, chatType, target)
     local result = NS.sendAddon(prefix, text, chatType, target)
-    if result == nil then log("anarchy", "send", prefix, chatType) end
+    if result ~= 0 and result ~= true then log("anarchy", "send", prefix, chatType, tostring(result)) end
     return result
 end
 
@@ -572,6 +573,9 @@ end
 -- Joins go one at a time. Each joined channel leaves every chat window and
 -- its notices are filtered.
 local queue, joinAt, pumping = {}, 0, false
+-- A custom channel joined before the zone's General takes /1 and keeps it at
+-- later logins (Forever, measured 2026-10-07), so the first join waits.
+local generalSeen, generalWaitUntil = false, nil
 local queued = {} -- [name] = true while a join job for it waits in the queue
 local MAX_WINDOWS = (Constants and Constants.ChatFrameConstants and Constants.ChatFrameConstants.MaxChatWindows) or 10
 
@@ -671,6 +675,19 @@ local function pump()
         NS.after(joinAt - now, pump)
         return
     end
+    if not generalSeen then
+        if NS.generalChannelId() then
+            generalSeen = true
+        else
+            generalWaitUntil = generalWaitUntil or (now + CFG.GENERAL_WAIT)
+            if now < generalWaitUntil then
+                pumping = true
+                NS.after(1, pump)
+                return
+            end
+            generalSeen = true
+        end
+    end
     pumping = false
     local job = table.remove(queue, 1)
     if not job then return end
@@ -713,9 +730,12 @@ end
 local function leaveAll()
     local leave = LeaveChannelByName
     for name, entry in pairs(channels) do
-        if entry.owned and type(leave) == "function" and channelId(name) then pcall(leave, name) end
-        channels[name] = nil
-        forget(name)
+        -- An adopted channel waits for anarchyOnEnterWorld to settle its owner.
+        if not entry.adopted then
+            if entry.owned and type(leave) == "function" and channelId(name) then pcall(leave, name) end
+            channels[name] = nil
+            forget(name)
+        end
     end
     queue = {}
     for name in pairs(queued) do
@@ -737,7 +757,7 @@ local function joinAll()
     end
     local leave = LeaveChannelByName
     for name, entry in pairs(channels) do
-        if not keep[name] then
+        if not keep[name] and not entry.adopted then
             if entry.owned and type(leave) == "function" and channelId(name) then pcall(leave, name) end
             channels[name] = nil
             queued[name] = nil
@@ -925,7 +945,7 @@ local function tryGuildHi()
     if not guest then return end
     local bestKey, best, now = nil, nil, GetTime()
     for key, h in pairs(recentHi) do
-        if not guest.dropped[key] and not guest.hiAsked[key] and tostring(h.map) == guest.zone and now - h.at <= CFG.HI_KEEP and (not best or h.at > best.at) then
+        if not guest.dropped[key] and not guest.hiAsked[key] and tostring(zoneOfMap(h.map) or h.map) == guest.zone and now - h.at <= CFG.HI_KEEP and (not best or h.at > best.at) then
             bestKey, best = key, h
         end
     end
@@ -963,7 +983,7 @@ onGuestVoid = function(prefix, text, sender, key)
     if strsub(text, 1, 2) == "A:" then
         local zone, pair, host = strmatch(text, "^A:1:(%d+):(%d+%-%d+):([01])$")
         if not zone or host ~= "1" or guest.dropped[key] or guest.chosen then return end
-        if tostring(zone) ~= guest.zone then return end
+        if tostring(zoneOfMap(zone) or zone) ~= guest.zone then return end
         guestChose(key)
         guestMark(sender, zone)
         send(prefix, ("HR:1:%s:%s:%d"):format(zone, pair, guest.nonce), "WHISPER", sender)
@@ -1095,7 +1115,7 @@ function installNoticeFilter()
     if NS.anarchyNotice then return end
     local function filter(_, _, ...)
         local base = select(9, ...)
-        return type(base) == "string" and channels[base] ~= nil
+        return not isSecret(base) and type(base) == "string" and channels[base] ~= nil
     end
     if NS.addChatFilter("CHAT_MSG_CHANNEL_NOTICE", filter) then NS.anarchyNotice = filter end
 end
@@ -1108,9 +1128,8 @@ function adoptSaved()
         if type(name) == "string" and on == true then
             local id = channelId(name)
             if id then
-                -- Read-only until the world is entered: PLAYER_LOGIN cannot
-                -- tell a reload from a login, and only a reload keeps our own
-                -- joins. anarchyOnEnterWorld settles which it was.
+                -- Read-only until anarchyOnEnterWorld: PLAYER_LOGIN cannot tell a
+                -- reload (which keeps our own joins) from a fresh login.
                 local entry = newEntry(name, nil, false)
                 entry.id = id
                 entry.adopted = true
@@ -1135,19 +1154,28 @@ end
 -- Events.lua owns the event frame and calls these entry points.
 NS.anarchyOnLogin = init
 
--- The server keeps channel membership across /reload, so a recorded channel
--- that is still joined after one is our own: hide it and leave it as usual.
--- After a fresh login the same name was joined by the player or another addon.
+-- Membership survives /reload, so a recorded channel still joined is ours: hide
+-- and leave it as usual. After a fresh login the player or another addon joined it.
 function NS.anarchyOnEnterWorld(isReloadingUi)
+    local settled = false
     for name, entry in pairs(channels) do
         if entry.adopted then
             entry.adopted = nil
+            settled = true
             if isReloadingUi then
                 entry.owned = true
                 if name ~= "layer" then hideChannel(name) end
             else
                 forget(name)
             end
+        end
+    end
+    -- Login kept adopted channels aside; now they are joined or left as usual.
+    if settled then
+        if active then
+            applyChannels()
+        else
+            leaveAll()
         end
     end
 end

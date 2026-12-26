@@ -155,6 +155,21 @@ describe("log ring buffer", function()
         assert.are.equal(7, log[1].a)
     end)
 
+    it("keeps secrets, tables and NaN out of the saved log", function()
+        local saved = _G.LayerWeaverDB
+        _G.LayerWeaverDB = { log = {} }
+        local secret = "hidden"
+        NS.setSecret(secret)
+        NS.log("probe", secret, {}, 0 / 0, "kept")
+        NS.setSecret(nil)
+        local entry = _G.LayerWeaverDB.log[1]
+        _G.LayerWeaverDB = saved
+        assert.is_nil(entry.a)
+        assert.is_nil(entry.b)
+        assert.is_nil(entry.c)
+        assert.are.equal("kept", entry.d)
+    end)
+
     it("lists the newest valid entries", function()
         local saved = _G.LayerWeaverDB
         _G.LayerWeaverDB = { log = {} }
@@ -291,6 +306,8 @@ describe("NWB layer", function()
         assert.is_nil(NS.nwbLayer())
         _G.NWB_CurrentLayer = 0
         assert.is_nil(NS.nwbLayer())
+        _G.NWB_CurrentLayer = math.huge
+        assert.is_nil(NS.nwbLayer())
         local secret = {}
         NS.setSecret(secret)
         _G.NWB_CurrentLayer = secret
@@ -321,6 +338,8 @@ describe("countdown text", function()
     it("never shows a negative or unreadable time", function()
         assert.are.equal("0:00", NS.formatClock(-3))
         assert.are.equal("0:00", NS.formatClock(nil))
+        assert.are.equal("0:00", NS.formatClock(0 / 0))
+        assert.are.equal("0:00", NS.formatClock(math.huge))
     end)
 end)
 

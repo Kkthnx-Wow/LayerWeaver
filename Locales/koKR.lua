@@ -66,6 +66,11 @@ L["Layer cap reached for this zone."] = "이 지역의 레이어 교체 제한�
 L["Resets in %d min."] = "%d분 후 초기화됩니다."
 L["Cap reached"] = "제한 도달"
 L["Joined the layer channel. Click Swap Layer again."] = "레이어 채널에 참여했습니다. 레이어 교체를 다시 누르세요."
+L["Joining the layer channel..."] = "레이어 채널에 참여하는 중..."
+L["Could not join the layer channel. Type /join layer, then click Swap Layer again."] =
+    "레이어 채널에 참여하지 못했습니다. /join layer를 입력한 뒤 레이어 교체를 다시 누르세요."
+L["Your request did not show in chat, so no one saw it. Click Swap Layer to try again."] =
+    "요청이 채팅에 표시되지 않아 아무도 보지 못했습니다. 레이어 교체를 눌러 다시 시도하세요."
 L["Click again"] = "다시 클릭"
 L["No channel available (join General or type /join layer)."] = "사용할 채널이 없습니다 (공개 채널에 참여하거나 /join layer 입력)."
 L["No channel"] = "채널 없음"
@@ -196,13 +201,13 @@ L["Play a sound on layer change"] = "레이어 변경 시 소리 재생"
 L["Play a short sound when your layer changes inside a zone."] = "지역 안에서 레이어가 바뀌면 짧은 소리를 재생합니다."
 L["WHEN YOU HOST"] = "호스트할 때"
 L["Pause hosting in combat"] = "전투 중 호스트 일시 중지"
-L["Avoid inviting guests during combat and for 2s afterward."] = "전투 중과 전투 후 2초 동안 손님을 초대하지 않습니다."
+L["Do not invite guests during combat or for 2s after it."] = "전투 중과 전투 후 2초 동안 손님을 초대하지 않습니다."
 L["Host guild members only"] = "길드원만 호스트"
 L["Invite only players in your guild. Everyone else is told no host is free."] = "길드원만 초대합니다. 다른 플레이어에게는 가능한 호스트가 없다고 알립니다."
 L["Mute group sounds"] = "파티 소리 끄기"
-L["Silence the invite chime and the party full and already in a group voice lines while you host."] =
+L["While you host, silence the invite chime and the voice lines for a full party or a player already in a group."] =
     "호스트 중에는 초대 알림음과 파티 가득 참, 이미 파티 중 음성을 끕니다."
-L["Host to LayerAnarchy"] = "LayerAnarchy에 호스트"
+L["Host for LayerAnarchy"] = "LayerAnarchy에 호스트"
 L["LayerAnarchy is loaded, so it does the talking for now."] = "LayerAnarchy가 켜져 있어 지금은 LayerAnarchy가 통신을 맡습니다."
 L["Host for LayerAnarchy users on its Forever Layer Hop, VoidNet and AutoLayer networks, and join their layer channels so they can find you. Turns off while LayerAnarchy is loaded."] =
     "Forever Layer Hop, VoidNet, AutoLayer 네트워크의 LayerAnarchy 사용자를 호스트하고, 그들이 찾을 수 있도록 레이어 채널에 참여합니다. LayerAnarchy가 켜져 있으면 꺼집니다."
@@ -248,7 +253,7 @@ L["%s: %s"] = "%s: %s"
 L["Ask words"] = "요청 단어"
 L["Blocked words"] = "차단 단어"
 L["Blacklist"] = "차단 목록"
-L["Not added. Words are 2 to 24 letters, blocked words or phrases 2 to 40 letters, digits and spaces, and names have no spaces."] =
+L["Not added. Ask words: one word, 2 to 24 letters. Blocked words: 2 to 40 letters, digits or spaces. Names: no spaces."] =
     "추가하지 않았습니다. 단어는 2~24자, 차단 단어나 문구는 문자, 숫자, 공백 2~40자이며, 이름에는 공백이 없어야 합니다."
 L["Already on the list."] = "이미 목록에 있습니다."
 L["The list is full. Remove an entry first."] = "목록이 가득 찼습니다. 먼저 항목을 제거하세요."

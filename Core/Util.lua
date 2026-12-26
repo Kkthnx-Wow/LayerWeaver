@@ -7,7 +7,6 @@ local _, NS = ...
 
 NS.CAP_TOTAL = 10
 
--- The texture folder has one owner, so a rename is one edit.
 NS.MEDIA = "Interface\\AddOns\\LayerWeaver\\Media\\"
 
 -- FRIZQT__.TTF is missing on zhCN and koKR, so the client's own font wins.
@@ -114,6 +113,7 @@ local function stripRealm(name)
     return string.match(name, "^([^%-]+)") or name
 end
 NS.stripRealm = stripRealm
+NS.surnameSep = surnameSep
 
 -- Match fullName("player") on this client. Forever drops the realm that chat
 -- and /who add, Classic and TBC add it.
@@ -166,7 +166,7 @@ local function zoneOfMap(mapId)
     local zone = mapId
     for _ = 1, 6 do
         local info = safeCall(C_Map.GetMapInfo, zone)
-        if type(info) ~= "table" or isSecret(info.mapType) then break end
+        if type(info) ~= "table" or isSecret(info.mapType) or type(info.mapType) ~= "number" then break end
         if info.mapType == ZONE_MAP_TYPE then return zone end
         local up = info.parentMapID
         if isSecret(up) or type(up) ~= "number" or up <= 0 then break end
@@ -443,7 +443,7 @@ end
 -- and a running timer from showing 0:00.
 function NS.formatClock(seconds)
     local s = math.ceil(tonumber(seconds) or 0)
-    if s < 0 then s = 0 end
+    if s ~= s or s < 0 or s == math.huge then s = 0 end
     return string.format("%d:%02d", math.floor(s / 60), s % 60)
 end
 
@@ -476,7 +476,17 @@ local function logRing(repair)
     return entryLog
 end
 
+-- Only plain values reach the saved file. A secret or a table never does.
+local function logValue(v)
+    if v == nil or isSecret(v) then return nil end
+    local t = type(v)
+    if t == "string" or t == "boolean" then return v end
+    if t == "number" then return (v == v and v ~= math.huge and v ~= -math.huge) and v or nil end
+    return nil
+end
+
 function NS.log(kind, a, b, c, d)
+    if isSecret(kind) or type(kind) ~= "string" then return end
     local entryLog = logRing(true)
     if not entryLog then return end
     local count = #entryLog
@@ -496,10 +506,10 @@ function NS.log(kind, a, b, c, d)
         t = date("%H:%M:%S"),
         g = math.floor(GetTime() * 100) / 100,
         kind = kind,
-        a = a,
-        b = b,
-        c = c,
-        d = d,
+        a = logValue(a),
+        b = logValue(b),
+        c = logValue(c),
+        d = logValue(d),
     }
 end
 
@@ -527,12 +537,15 @@ function NS.newTicker(seconds, fn)
 end
 
 -- NovaWorldBuffs layer numbers, Classic only.
+-- The highest NovaWorldBuffs layer number trusted, live or saved.
+NS.NWB_MAX = 50
+
 function NS.nwbLayer()
     if NS.FOREVER then return nil end
     -- Another addon's global is untrusted input.
     if isSecret(NWB_CurrentLayer) then return nil end
     local n = tonumber(NWB_CurrentLayer)
-    if n and n > 0 and n == math.floor(n) then return n end
+    if n and n > 0 and n <= NS.NWB_MAX and n == math.floor(n) then return n end
 end
 
 function NS.nwbLayerCount()

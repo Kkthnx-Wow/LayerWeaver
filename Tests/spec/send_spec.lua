@@ -267,3 +267,34 @@ describe("Forever ask line", function()
         end)
     end)
 end)
+
+describe("system line patterns", function()
+    it("returns the first argument when a locale reorders the placeholders", function()
+        _G.LW_TEST_PLAIN_S = "%s is busy."
+        _G.LW_TEST_ORDER_SS = "%2$s hat %1$s eingeladen."
+        local plain = NS.sysMatchAny({ "LW_TEST_PLAIN_S" }, "Alice is busy.")
+        local first = NS.sysMatchAny({ "LW_TEST_ORDER_SS" }, "Bob hat Alice eingeladen.")
+        _G.LW_TEST_PLAIN_S, _G.LW_TEST_ORDER_SS = nil, nil
+        assert.are.equal("Alice", plain)
+        assert.are.equal("Alice", first)
+    end)
+    it("counts captures after a player link is stripped", function()
+        _G.LW_TEST_LINK_SS = "|Hplayer:%1$s|h[%1$s]|h hat dich eingeladen."
+        local name = NS.sysMatchAny({ "LW_TEST_LINK_SS" }, NS.plainSysText("|Hplayer:Alice|h[Alice]|h hat dich eingeladen."))
+        _G.LW_TEST_LINK_SS = nil
+        assert.are.equal("Alice", name)
+    end)
+end)
+
+describe("chat box fallback", function()
+    it("asks the player to type the line and leaves nothing pending without a chat box", function()
+        local savedUtil, savedOpen = _G.ChatFrameUtil, _G.ChatFrame_OpenChat
+        _G.ChatFrameUtil, _G.ChatFrame_OpenChat = nil, nil
+        local opened, text = NS.sendOpenBox("inv layer", "GUILD", nil, "guild")
+        local pending = NS.sendBoxPending()
+        _G.ChatFrameUtil, _G.ChatFrame_OpenChat = savedUtil, savedOpen
+        assert.is_false(opened)
+        assert.is_true(string.find(text, "inv layer", 1, true) ~= nil)
+        assert.is_nil(pending)
+    end)
+end)
