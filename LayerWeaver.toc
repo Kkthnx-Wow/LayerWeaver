@@ -38,6 +38,7 @@ Core\Compat.lua
 Core\Host.lua
 Core\Request.lua
 Core\Who.lua
+Core\AnarchyChannels.lua
 Core\Anarchy.lua
 Core\AskMatch.lua
 Core\Events.lua
