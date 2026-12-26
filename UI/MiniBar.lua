@@ -14,7 +14,7 @@ local setText, setColor = NS.setText, NS.setColor
 local CLICK_GUARD = 0.35 -- ignore a second click right as the button swaps role
 local MIN_W, HEIGHT = 150, 42
 local MARK_W = 34 -- the letter, or a two digit NWB number
-local PAD, ICON, ICON_INSET = 6, 28, 7
+local PAD, ICON, ICON_INSET = 6, 32, 5
 local PULSE = 0.6 -- seconds for one fade of the asking icon
 
 local bar
@@ -33,17 +33,17 @@ end
 -- Icon and tint for each state. The state line says the same in words.
 local WHITE = { r = 1, g = 1, b = 1 }
 local STATE_ART = {
-    swap = { texture = "iconswap64", tint = WHITE },
-    dry = { texture = "iconswap64", tint = COL.danger, grey = true },
-    asking = { texture = "iconswap64", tint = COL.warn, grey = true, pulse = true },
+    swap = { tint = WHITE },
+    dry = { tint = COL.danger, grey = true },
+    asking = { tint = COL.warn, grey = true, pulse = true },
     leave = { texture = "iconleave64", tint = WHITE },
 }
 
 -- The refresh calls this only when the state changes.
 local function applyState(btn, state)
     local s = STATE_ART[state] or STATE_ART.swap
-    btn._icon:SetTexture(NS.MEDIA .. s.texture)
-    -- Grey first, or the gold in the icon would swallow the tint.
+    btn._icon:SetTexture(s.texture and (NS.MEDIA .. s.texture) or NS.swapIcon())
+    -- Grey first, or the colors of the icon would swallow the tint.
     btn._icon:SetDesaturated(s.grey == true)
     btn._icon:SetVertexColor(s.tint.r, s.tint.g, s.tint.b)
     if s.pulse then

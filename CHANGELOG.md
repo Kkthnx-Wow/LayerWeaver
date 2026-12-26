@@ -53,8 +53,8 @@
 - The panel now looks like one of the game's own windows. Your layer is in large
   type at the top, with one big swap button and a card for each known layer that
   says when you last saw it. The window is only as tall as its cards need.
-- New logo and new swap, leave and options icons, drawn in gold and crystal to
-  fit the game's own art.
+- New painted logo, options and swap icons. The swap icon is an orc for the Horde
+  and a human for the Alliance.
 - Layers and Options are tabs on the panel's right edge, and the zone swaps left
   are drawn like a reputation bar.
 - Hosting says in words whether it is on, paused and why.

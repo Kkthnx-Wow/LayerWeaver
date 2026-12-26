@@ -85,9 +85,9 @@ local function getOrCreateCard(child, idx, cards)
     card._letter:SetWidth(40)
 
     local icon = card:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(22, 22)
-    icon:SetPoint("RIGHT", -10, 0)
-    icon:SetTexture(NS.MEDIA .. "iconswap64")
+    icon:SetSize(30, 30)
+    icon:SetPoint("RIGHT", -7, 0)
+    icon:SetTexture(NS.swapIcon())
     card._icon = icon
 
     card._zone = newText(card, "GameFontHighlight", "LEFT")

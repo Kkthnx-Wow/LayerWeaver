@@ -31,6 +31,19 @@ describe("widgets", function()
         end)
     end)
 
+    it("picks the swap icon by faction", function()
+        world(function(NS)
+            local old = UnitFactionGroup
+            for side, name in pairs({ Horde = "iconhorde64", Alliance = "iconalliance64", Neutral = "iconalliance64" }) do
+                _G.UnitFactionGroup = function()
+                    return side
+                end
+                assert.are.equal(NS.MEDIA .. name, NS.swapIcon())
+            end
+            _G.UnitFactionGroup = old
+        end)
+    end)
+
     it("builds buttons and scroll areas from the game's templates", function()
         world(function(NS, parent)
             local b = NS.newButton(parent, "Kick", 60)

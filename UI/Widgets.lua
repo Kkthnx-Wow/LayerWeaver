@@ -151,6 +151,12 @@ function NS.newScroll(parent)
     return scroll, child
 end
 
+-- The swap icon: an orc or a human stepping out of a portal, by faction.
+function NS.swapIcon()
+    local side = NS.safeStr(UnitFactionGroup, "player")
+    return NS.MEDIA .. (side == "Horde" and "iconhorde64" or "iconalliance64")
+end
+
 -- The large name at the top of a page, over a glowing line.
 function NS.newTitle(parent)
     local line = parent:CreateTexture(nil, "BORDER")

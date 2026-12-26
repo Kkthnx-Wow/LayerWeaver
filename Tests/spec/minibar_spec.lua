@@ -59,17 +59,20 @@ local function world(db, fn)
     end)
 end
 
+-- The mocked player belongs to the Horde.
+local SWAP_ICON = "iconhorde64"
+
 describe("mini bar", function()
     it("shows each state by icon and pulses only while asking", function()
         world(nil, function(NS, w, bar, btn)
             assert.are.equal("TooltipBackdropTemplate", bar._template)
             local cases = {
-                { "swap", 5, "iconswap64", false },
-                { "stop", 5, "iconswap64", true },
-                { "joining", 5, "iconswap64", true },
+                { "swap", 5, SWAP_ICON, false },
+                { "stop", 5, SWAP_ICON, true },
+                { "joining", 5, SWAP_ICON, true },
                 { "leave", 5, "iconleave64", false },
-                { "stop", 0, "iconswap64", true },
-                { "swap", 0, "iconswap64", false },
+                { "stop", 0, SWAP_ICON, true },
+                { "swap", 0, SWAP_ICON, false },
             }
             for _, c in ipairs(cases) do
                 w.role, w.left = c[1], c[2]
