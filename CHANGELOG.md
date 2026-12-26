@@ -60,6 +60,7 @@
   instance or with no zone swaps left, instead of "Ready".
 - Clicking a layer while in a host's group no longer leaves that group.
 - Auto Accept is in Options too, and Options shows every row without scrolling.
+- "(new)" goes away a minute after a swap instead of staying until the next one.
 - Layers and Options are tabs on the panel's right edge, and the zone swaps left
   are drawn like a reputation bar.
 - Hosting says in words whether it is on, paused and why.

@@ -240,7 +240,7 @@ describe("main window", function()
             w.layers[6] = layer(6)
             w.rev = w.rev + 1
             NS.onTickRefresh()
-            assert.is_true(page._child:GetWidth() <= wide - 12)
+            assert.is_true(page._child:GetWidth() <= wide - 17)
         end)
     end)
 
@@ -309,7 +309,7 @@ describe("main window", function()
             local p = w.open()
             UI.click(p._tabOptions)
             local child = p._options.controls[1]:GetParent()
-            assert.is_true(p:GetHeight() - 74 - 28 >= child:GetHeight())
+            assert.is_true(p:GetHeight() - 74 - 30 >= child:GetHeight())
         end)
     end)
 

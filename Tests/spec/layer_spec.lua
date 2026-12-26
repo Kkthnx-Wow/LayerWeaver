@@ -66,6 +66,38 @@ describe("layer tooltip text", function()
     end)
 end)
 
+describe("the new mark", function()
+    it("fades from the layer a minute after the swap", function()
+        local saved = { GetBuildInfo, GetTime, time }
+        local now = 1000
+        _G.GetBuildInfo = function()
+            return "1.60.1", "71619", "", 16001
+        end
+        _G.GetTime = function()
+            return now
+        end
+        _G.time = function()
+            return 5000
+        end
+        local ok, err = pcall(function()
+            local own = setmetatable({ FOREVER = true, capRecord = function() end, lifetimeAdd = function() end }, { __index = NS })
+            assert(loadfile("Core/Layer.lua"))("LayerWeaver", own)
+            own.layerObserve(nil, "Creature-0-4000-0-777-1234-0000ABCDEF")
+            own.layerObserve(nil, "Creature-0-4000-0-777-99-0000ABCDE0")
+            own.layerOnSwapWorked(own.layerCurrent(), nil, now)
+            assert.is_true(select(2, own.layerTitle(own.layerCurrent())))
+            now = now + 59
+            assert.is_true(select(2, own.layerTitle(own.layerCurrent())))
+            now = now + 1
+            local text, isNew = own.layerTitle(own.layerCurrent())
+            assert.is_false(isNew)
+            assert.is_nil(string.find(text, "new", 1, true))
+        end)
+        _G.GetBuildInfo, _G.GetTime, _G.time = saved[1], saved[2], saved[3]
+        assert(ok, err)
+    end)
+end)
+
 describe("zone cap", function()
     it("times the reset from the cap's own oldest move when extra stamps are stored", function()
         local savedTime = _G.time

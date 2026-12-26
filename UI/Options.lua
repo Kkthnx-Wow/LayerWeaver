@@ -8,7 +8,7 @@ local _, NS = ...
 
 local L = NS.L
 
-local WIDTH = 298 -- the scroll child, clear of the scroll bar
+local WIDTH = 306 -- as wide as the layer cards
 local ROW_H, HEADER_H = 24, 38
 local LABEL_X = 6 -- where every label starts
 local STRIPE = 0.04 -- every other row, like the character window's stats
@@ -52,18 +52,18 @@ function NS.buildOptions(parent)
 
     -- Session counts and version, along the bottom.
     local version = NS.newText(page, "GameFontHighlightSmall", "RIGHT")
-    version:SetPoint("BOTTOMRIGHT", -14, 11)
+    version:SetPoint("BOTTOMRIGHT", -16, 13)
     NS.setText(version, "v" .. NS.VERSION)
     local stats = NS.newText(page, "GameFontHighlightSmall", "LEFT")
-    stats:SetPoint("BOTTOMLEFT", 14, 11)
+    stats:SetPoint("BOTTOMLEFT", 16, 13)
     stats:SetPoint("RIGHT", version, "LEFT", -6, 0)
     NS.setColor(version, NS.themeColors.dim)
     NS.setColor(stats, NS.themeColors.dim)
     page.stats = stats
 
     local scroll, child = NS.newScroll(page)
-    scroll:SetPoint("TOPLEFT", 14, -74)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 28)
+    scroll:SetPoint("TOPLEFT", 16, -74)
+    scroll:SetPoint("BOTTOMRIGHT", -16, 30)
     child:SetWidth(WIDTH)
 
     local y = 0
@@ -196,7 +196,7 @@ function NS.buildOptions(parent)
     end
 
     child:SetHeight(y + 4)
-    page.tall = y + 4 + 74 + 28 -- the window height that shows every row
+    page.tall = y + 4 + 74 + 30 -- the window height that shows every row
     page.controls = controls
     return page
 end

@@ -113,6 +113,12 @@ local keptLayer = nil -- the layer saved across a /reload, until applied
 
 -- On a private build, the layer a host just moved us to, for the "(new)" mark.
 local taken = nil
+local takenAt = 0 -- GetTime() of that swap
+local NEW_FOR = 60 -- seconds a layer stays marked new
+
+local function isTaken(id)
+    return taken ~= nil and GetTime() - takenAt < NEW_FOR and layerSame(taken, id)
+end
 
 local NWB_WAIT, NWB_JOIN_COOLDOWN = 20, 180
 
@@ -204,11 +210,11 @@ function NS.layerLabel(id)
     return string.format(L["Layer %s"], mark)
 end
 
--- On a private build a fresh swap's letter means nothing until the next read,
--- so the layer is marked new. The second result says whether it is.
+-- On a private build the layer of a fresh swap is marked new for a minute.
+-- The second result says whether it is.
 function NS.layerTitle(id)
     local label = NS.layerLabel(id)
-    if isPrivate() and taken and id and current and layerSame(id, current) then return string.format(L["%s (new)"], label), true end
+    if isPrivate() and id and current and layerSame(id, current) and isTaken(id) then return string.format(L["%s (new)"], label), true end
     return label, false
 end
 
@@ -575,7 +581,7 @@ end
 -- Called by Request once a move is confirmed.
 function NS.layerOnSwapWorked(newId, fromId, joinedAt, _, wantId)
     NS.capRecord()
-    taken = current or newId
+    taken, takenAt = current or newId, GetTime()
     NS.lifetimeAdd("swaps")
     NS.log("swapped", fromId, newId, string.format("%.1f s after joining%s", GetTime() - (joinedAt or GetTime()), wantId and (", asked for " .. NS.layerLabel(wantId)) or ""))
 end
@@ -595,7 +601,7 @@ local function keepOwn()
         zone = NS.playerZoneName(),
         who = NS.fullName("player"),
         at = time(),
-        taken = (taken and layerSame(taken, current)) and true or nil,
+        taken = isTaken(current) or nil,
     }
 end
 
@@ -621,7 +627,7 @@ function NS.layerRestoreOwn()
     keptLayer = nil
     readBy = "kept across reload"
     setCurrent(canonId(k.id))
-    taken = k.taken and current or nil
+    taken, takenAt = k.taken and current or nil, GetTime()
     readBy = nil
 end
 

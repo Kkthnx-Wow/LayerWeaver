@@ -233,7 +233,7 @@ function NS.miniBarRefresh()
     local layerText, _, isNew, mark = NS.layerStatusText(L["Detecting..."])
     local remaining, resetIn = NS.capStatus()
     setText(bar._mark, mark or "?")
-    setColor(bar._mark, not mark and COL.dim or isNew and COL.gold or COL.ok) -- gold until the letter is read
+    setColor(bar._mark, not mark and COL.dim or isNew and COL.gold or COL.ok) -- gold right after a swap
     local text, col = stateLine(not mark and layerText or nil)
     local capText, capCol = string.format(L["%d / %d left"], remaining, NS.CAP_TOTAL), NS.themeCapColor(remaining, COL.dim)
     if not mark then

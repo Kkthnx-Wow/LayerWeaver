@@ -17,11 +17,14 @@ local W = 338
 local PAD = 16
 local LIST_TOP = 274 -- where the cards start
 local CARD_W, CARD_H, CARD_STEP = 306, 40, 42
-local BAR_ROOM = 14 -- the cards give this up while the scroll bar shows
+local BAR_ROOM = 17 -- the cards give this up while the scroll bar shows
 local CARDS_MIN, CARDS_MAX = 2, 5 -- shown before the list scrolls
-local BOTTOM = 12
+local BOTTOM = 16
 
-local GUILD_W, HOST_W, KICK_W = 118, 110, 70 -- the longest label gets the most room
+-- The art of Forever's buttons and swap bar has an empty rim, so both reach out
+-- this far to line up with the cards.
+local BUTTON_RIM, BAR_RIM = NS.FOREVER and 2 or 0, NS.FOREVER and 4 or 0
+local GUILD_W, HOST_W, KICK_W = 118 + BUTTON_RIM, 110, 70 + BUTTON_RIM -- the longest label gets the most room
 -- Your layer is the largest thing in the window.
 local TITLE_FONT = _G.GameFontNormalHuge3 and "GameFontNormalHuge3" or "GameFontNormalHuge"
 
@@ -148,7 +151,7 @@ local function buildButtons(page)
     local hostBtn = newButton(page, L["Host: ON"], HOST_W, function()
         return NS.hostPauseReason() or L["Toggle hosting swaps for other players (/lw host)"]
     end)
-    hostBtn:SetPoint("TOPLEFT", PAD + GUILD_W + 4, -172)
+    hostBtn:SetPoint("TOPLEFT", PAD - BUTTON_RIM + GUILD_W + 4, -172)
     hostBtn:SetScript("OnClick", function()
         NS.hostSetHosting(not NS.hostIsHosting())
         refreshPanel()
@@ -184,8 +187,8 @@ local function buildLayersPage()
     panel._hostText = centered(page, "GameFontHighlightSmall", -88)
 
     local capBar = NS.newCapBar(page)
-    capBar:SetPoint("TOPLEFT", PAD, -104)
-    capBar:SetPoint("TOPRIGHT", -PAD, -104)
+    capBar:SetPoint("TOPLEFT", PAD - BAR_RIM, -104)
+    capBar:SetPoint("TOPRIGHT", BAR_RIM - PAD, -104)
     panel._capBar = capBar
 
     buildButtons(page)

@@ -100,3 +100,6 @@ Run these with `/console taintLog 1`, then read `Logs/taint.log` after a
 
 - `/reload`, toggle Host on and off, enter and leave combat, change zones,
   `/reload` again. No Lua error, no taint line for LayerWeaver.
+- Swap once on Forever: "(new)" and the gold mini bar letter go away after a minute.
+- Panel with two, then six layers: the swap bar, the buttons and the cards share
+  one left and one right edge, and the scroll arrows end where the buttons do.
