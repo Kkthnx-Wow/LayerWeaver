@@ -87,3 +87,44 @@ describe("zone cap", function()
         assert.are.equal(900, resetIn)
     end)
 end)
+
+describe("own layer kept across a reload", function()
+    -- A second copy of the module stands in for the game after /reload.
+    local function afterReload(who, fn)
+        local savedTime = _G.time
+        _G.time = function()
+            return 5000
+        end
+        _G.LayerWeaverDB = { ownLayer = { id = "777-4000", zone = NS.playerZoneName(), who = who, at = 4990 } }
+        local fresh = setmetatable({}, { __index = NS })
+        local ok, err = pcall(function()
+            assert(loadfile("Core/Layer.lua"))("LayerWeaver", fresh)
+            fresh.layerLoadDB()
+            fn(fresh)
+        end)
+        _G.time = savedTime
+        _G.LayerWeaverDB = nil
+        assert(ok, err)
+    end
+
+    it("comes back for the same character", function()
+        afterReload(NS.fullName("player"), function(fresh)
+            fresh.layerMarkReload()
+            fresh.layerRestoreOwn()
+            assert.is_truthy(fresh.layerCurrent())
+            assert.is_true(fresh.layerSame("777-4000", fresh.layerCurrent()))
+        end)
+    end)
+
+    it("is not used without a reload or for another character", function()
+        afterReload(NS.fullName("player"), function(fresh)
+            fresh.layerRestoreOwn()
+            assert.is_nil(fresh.layerCurrent())
+        end)
+        afterReload("Someone Else", function(fresh)
+            fresh.layerMarkReload()
+            fresh.layerRestoreOwn()
+            assert.is_nil(fresh.layerCurrent())
+        end)
+    end)
+end)
