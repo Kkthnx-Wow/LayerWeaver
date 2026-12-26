@@ -841,6 +841,12 @@ local function runRefresh()
     if NS.minimapRefresh then NS.minimapRefresh() end
 end
 
+-- The ticker's refresh runs in the ticker's own frame, so an idle second
+-- schedules no timer. A queued refresh is about to do the same work.
+function NS.onTickRefresh()
+    if not refreshQueued then runRefresh() end
+end
+
 function NS.onRefresh()
     if refreshQueued then return end
     refreshQueued = true

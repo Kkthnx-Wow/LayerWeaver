@@ -454,8 +454,8 @@ function NS.say(msg)
 end
 
 -- The saved log is a ring trimmed in batches, so an append is cheap on average.
-local LOG_MAX = 1200
-local LOG_SLACK = 200
+local LOG_MAX = 400
+local LOG_SLACK = 100
 local LOG_CAP = LOG_MAX + LOG_SLACK
 
 -- A trim leaves LOG_MAX entries after the next append. The ring never holds
@@ -485,6 +485,7 @@ local function logValue(v)
     return nil
 end
 
+-- Returns the new entry, so a caller can complete it later.
 function NS.log(kind, a, b, c, d)
     if isSecret(kind) or type(kind) ~= "string" then return end
     local entryLog = logRing(true)
@@ -502,7 +503,7 @@ function NS.log(kind, a, b, c, d)
         end
         count = keep
     end
-    entryLog[count + 1] = {
+    local entry = {
         t = date("%H:%M:%S"),
         g = math.floor(GetTime() * 100) / 100,
         kind = kind,
@@ -511,6 +512,8 @@ function NS.log(kind, a, b, c, d)
         c = logValue(c),
         d = logValue(d),
     }
+    entryLog[count + 1] = entry
+    return entry
 end
 
 -- Newest entries first. A corrupt saved entry is skipped, not printed.

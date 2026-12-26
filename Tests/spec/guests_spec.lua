@@ -187,6 +187,52 @@ describe("host guests", function()
     end)
 end)
 
+describe("host log", function()
+    local function entriesFor(name)
+        local out = {}
+        for _, e in ipairs(_G.LayerWeaverDB.log or {}) do
+            if e.a == base.normalizeName(name) then out[#out + 1] = e end
+        end
+        return out
+    end
+
+    it("keeps one entry for an ask it will not serve, with the reason", function()
+        world(function(NS)
+            NS.hostSetHosting(true, true)
+            NS.isBlacklisted = function()
+                return true
+            end
+            NS.hostOnRequest("whisper", "inv layer", "Ann")
+            local list = entriesFor("Ann")
+            assert.are.equal(1, #list)
+            assert.are.equal("request", list[1].kind)
+            assert.are.equal("inv layer", list[1].b)
+            assert.are.equal("skipped: blacklisted", list[1].d)
+            assert.are.equal(1, NS.hostStats().skipped)
+        end)
+    end)
+
+    it("does not write one asker's reason on another's entry", function()
+        world(function(NS, w)
+            NS.FOREVER = true
+            NS.hostSetHosting(true, true)
+            NS.hostOnRequest("guild", "inv layer", "Ann", { zone = "42" })
+            NS.hostOnRequest("guild", "inv layer", "Bob", { zone = "42" })
+            NS.inInstance = function()
+                return true
+            end
+            w.advance(5)
+            for _, name in ipairs({ "Ann", "Bob" }) do
+                for _, e in ipairs(entriesFor(name)) do
+                    if e.kind == "skip" then assert.are.equal("in an instance", e.b) end
+                    if e.kind == "request" and e.d then assert.are.equal("skipped: in an instance", e.d) end
+                end
+            end
+            assert.are.equal(2, NS.hostStats().skipped)
+        end)
+    end)
+end)
+
 describe("host loot", function()
     it("sets free for all for its own guests", function()
         world(function(NS, w)

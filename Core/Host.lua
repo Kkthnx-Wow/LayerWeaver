@@ -116,11 +116,20 @@ local onTickAt = nil
 
 local stats = { requests = 0, askers = 0, invites = 0, joined = 0, skipped = 0 }
 
--- One ask we will not serve. settle is the heard mark to send, or nil for none.
+local lastAsk = nil -- { name, entry }, the newest logged ask
+
+-- One ask we will not serve. The reason goes on the ask's own log entry while
+-- that is the newest ask, so a busy channel fills the log half as fast.
+-- settle is the heard mark to send, or nil for none.
 local function skip(name, why, where, settle)
     stats.skipped = stats.skipped + 1
     NS.lifetimeAdd("skipped")
-    log("skip", name, why, where)
+    if lastAsk and lastAsk.name == name and lastAsk.entry then
+        lastAsk.entry.d = "skipped: " .. tostring(why)
+        lastAsk.entry = nil
+    else
+        log("skip", name, why, where)
+    end
     if settle ~= nil then NS.hostSettleHeard(name, settle) end
 end
 
@@ -571,7 +580,8 @@ function NS.hostOnRequest(where, msg, senderRaw, tag, scope, quiet)
         stats.askers = stats.askers + 1
     end
     requestedAt[sender] = GetTime()
-    log("request", sender, string.sub(msg, 1, 120), where, (not hosting) and "host off" or nil)
+    lastAsk = lastAsk or {}
+    lastAsk.name, lastAsk.entry = sender, log("request", sender, string.sub(msg, 1, 120), where, (not hosting) and "host off" or nil)
 
     if tag and tag.pos then nearFromTag(sender, tag) end
 

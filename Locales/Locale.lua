@@ -18,7 +18,7 @@ NS.L = setmetatable({}, {
 })
 
 -- The string table when this client runs one of the given locales, else nil.
--- A file then returns early, so other locales cost nothing at load.
+-- A file for another locale then returns early and fills nothing.
 function NS.localeFor(...)
     for i = 1, select("#", ...) do
         if select(i, ...) == locale then return NS.L end

@@ -250,7 +250,7 @@ local TICK_JOBS = {
         NS.sendTick()
     end,
     function()
-        if NS.onRefresh then NS.onRefresh() end
+        if NS.onTickRefresh then NS.onTickRefresh() end
     end,
 }
 

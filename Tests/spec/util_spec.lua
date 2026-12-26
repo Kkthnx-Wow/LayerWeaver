@@ -142,6 +142,20 @@ describe("log ring buffer", function()
         assert.are.equal(cap + 1, log[#log].a)
     end)
 
+    it("cuts a long log from an older version to its newest entries", function()
+        local saved = _G.LayerWeaverDB
+        _G.LayerWeaverDB = { log = {} }
+        for i = 1, 1400 do
+            _G.LayerWeaverDB.log[i] = { kind = "old", a = i }
+        end
+        NS.log("probe", "new")
+        local log = _G.LayerWeaverDB.log
+        _G.LayerWeaverDB = saved
+        assert.are.equal(400, #log)
+        assert.are.equal(1400, log[399].a)
+        assert.are.equal("new", log[400].a)
+    end)
+
     it("replaces a corrupted saved log", function()
         local saved = _G.LayerWeaverDB
         _G.LayerWeaverDB = { log = "not a table" }
