@@ -47,6 +47,7 @@ Core\Events.lua
 UI\Theme.lua
 UI\Widgets.lua
 UI\Notices.lua
+UI\Options.lua
 UI\Panel.lua
 UI\Slash.lua
 UI\MiniBar.lua

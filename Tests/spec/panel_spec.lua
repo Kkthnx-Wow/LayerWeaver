@@ -1,0 +1,368 @@
+-- LayerWeaver
+-- Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
+--
+-- The main window and its Options tab, on fake frames.
+
+local base = require("Tests.wow_mock")
+local UI = require("Tests.fake_ui")
+
+local function world(globals, fn)
+    UI.with(globals, function()
+        local w = { role = "swap", host = "on", left = 6, layers = {}, rev = 1, calls = {}, timers = {} }
+        local function call(name)
+            return function(...)
+                w.calls[#w.calls + 1] = { name, ... }
+            end
+        end
+        local NS = setmetatable({
+            VERSION = "9.9",
+            showTip = function() end,
+            hideTip = function() end,
+            layerStatusText = function(empty)
+                if not w.current then return empty, "none", false end
+                return "Layer " .. w.current, "layer", w.new == true
+            end,
+            layerCurrent = function()
+                return w.current
+            end,
+            layerSame = function(a, b)
+                return a == b
+            end,
+            layerList = function()
+                local out = {}
+                for i, l in ipairs(w.layers) do
+                    out[i] = l
+                end
+                return out
+            end,
+            layerRevision = function()
+                return w.rev
+            end,
+            layerIsPrivate = function()
+                return w.private == true
+            end,
+            layerEvictLeft = function()
+                return nil
+            end,
+            playerZoneName = function()
+                return "Durotar"
+            end,
+            hostState = function()
+                return w.host, w.hostInfo
+            end,
+            hostPauseReason = function() end,
+            hostIsHosting = function()
+                return w.host ~= "off"
+            end,
+            hostSetHosting = call("host"),
+            hostKick = call("kick"),
+            hostStats = function()
+                return { requests = 1, askers = 2, invites = 3, joined = 4 }
+            end,
+            capStatus = function()
+                return w.left, w.resetIn
+            end,
+            requestRole = function()
+                return w.role
+            end,
+            requestRoleText = function(r)
+                return r
+            end,
+            requestAction = call("action"),
+            requestSwap = call("swap"),
+            requestSwapGuild = call("guild"),
+            requestSetNotice = call("notice"),
+            requestNotice = function()
+                return w.notice
+            end,
+            requestLeaveCountdown = function()
+                return w.leaveIn
+            end,
+            requestHeardSummary = function()
+                return w.heard
+            end,
+            noticeCanMute = function()
+                return w.canMute ~= false
+            end,
+            noticeSyncSounds = call("mute"),
+            requestGuildRoster = call("roster"),
+            miniBarShown = function()
+                return true
+            end,
+            miniBarToggle = call("mini"),
+            minimapShown = function()
+                return true
+            end,
+            minimapToggle = call("minimap"),
+            anarchyOn = function()
+                return w.anarchy ~= false
+            end,
+            anarchySync = call("anarchy"),
+            say = call("say"),
+        }, { __index = base })
+        for _, file in ipairs({ "Theme", "Widgets", "Options", "Panel" }) do
+            assert(loadfile("UI/" .. file .. ".lua"))("Panel", NS)
+        end
+        function w.open()
+            NS.panelToggle()
+            w.panel = LayerWeaverPanel
+            return w.panel
+        end
+        fn(NS, w)
+    end)
+end
+
+local function layer(i, zone)
+    return { id = "id" .. i, n = i, letter = string.char(64 + i), zone = zone or "Durotar" }
+end
+
+describe("main window", function()
+    it("is one of the game's portrait windows, closed by Escape", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            assert.are.equal("ButtonFrameTemplate", p._template)
+            assert.are.equal("LayerWeaver", p._title)
+            assert.are.equal("LayerWeaverPanel", UISpecialFrames[1])
+            NS.panelToggle()
+            assert.is_false(p:IsShown())
+            assert.are.equal(1, #UISpecialFrames)
+        end)
+    end)
+
+    it("writes the hosting state out in words", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            local cases = {
+                { "on", nil, "Hosting", "Host: ON" },
+                { "off", nil, "Host OFF", "Host: OFF" },
+                { "paused", "in combat", "Paused", "Paused" },
+                { "auto", "4:00", "Host 4:00", "Host: ON" },
+            }
+            for _, c in ipairs(cases) do
+                w.host, w.hostInfo = c[1], c[2]
+                NS.onTickRefresh()
+                assert.are.equal(c[3], p._hostText:GetText())
+                assert.are.equal(c[4], p._hostBtn.Text:GetText())
+            end
+            assert.are.equal("after your swap", p._hostSub:GetText())
+        end)
+    end)
+
+    it("names what the swap button does now", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            for role, text in pairs({ swap = "Swap Layer", stop = "Stop Asking", joining = "Joining...", leave = "Leave Group" }) do
+                w.role = role
+                NS.onTickRefresh()
+                assert.are.equal(text, p._swapBtn.Text:GetText())
+            end
+            UI.click(p._swapBtn)
+            UI.click(p._guildBtn)
+            UI.click(p._kickBtn)
+            UI.click(p._hostBtn)
+            assert.are.equal("action", w.calls[1][1])
+            assert.are.equal("guild", w.calls[2][1])
+            assert.are.equal("kick", w.calls[3][1])
+            assert.are.same({ "host", false }, w.calls[4])
+        end)
+    end)
+
+    it("shows the swaps left and when an empty cap frees up", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            assert.are.equal(6, p._capBar._value)
+            assert.are.equal("Zone swaps: 6 / " .. NS.CAP_TOTAL .. " left", p._capText:GetText())
+            w.left, w.resetIn = 0, 65
+            NS.onTickRefresh()
+            assert.are.equal(0, p._capBar._value)
+            assert.are.equal("0 / " .. NS.CAP_TOTAL .. " left. Cap resets in 1:05", p._capText:GetText())
+        end)
+    end)
+
+    it("lists layers of this zone first and says so when there are none", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            assert.is_true(p._layers._empty:IsShown())
+            for i = 1, 30 do
+                w.layers[i] = layer(i, i % 2 == 0 and "Durotar" or "Ashenvale")
+            end
+            w.rev, w.current = 2, "id4"
+            NS.onTickRefresh()
+            local rows = p._layers._rows
+            assert.are.equal(30, #rows)
+            assert.is_false(p._layers._empty:IsShown())
+            assert.are.equal("B", rows[1]._letter:GetText())
+            assert.are.equal("Here", rows[2]._tag:GetText())
+            assert.are.equal("Ashenvale", rows[30]._zone:GetText())
+            w.layers, w.rev = { layer(1) }, 3
+            NS.onTickRefresh()
+            assert.is_true(rows[1]:IsShown())
+            assert.is_false(rows[2]:IsShown())
+        end)
+    end)
+
+    it("asks for the clicked layer, or any layer on a private build", function()
+        world(nil, function(NS, w)
+            w.layers, w.current = { layer(1), layer(2) }, "id1"
+            local rows = w.open()._layers._rows
+            UI.click(rows[1])
+            assert.are.equal("notice", w.calls[1][1])
+            UI.click(rows[2])
+            assert.are.same({ "swap", "id2" }, w.calls[2])
+            w.private = true
+            UI.click(rows[2])
+            assert.are.same({ "swap" }, w.calls[3])
+        end)
+    end)
+
+    it("writes nothing when nothing changed, and nothing while closed", function()
+        world(nil, function(NS, w)
+            w.layers, w.current = { layer(1), layer(2) }, "id1"
+            w.open()
+            NS.onTickRefresh()
+            local before = UI.writes
+            NS.onTickRefresh()
+            assert.are.equal(before, UI.writes)
+            NS.panelToggle()
+            w.role, w.host = "stop", "off"
+            NS.onTickRefresh()
+            assert.are.equal(before, UI.writes)
+        end)
+    end)
+
+    it("returns to its saved place and stays on the screen", function()
+        world({ LayerWeaverDB = { panelPoint = { point = "TOPLEFT", x = 5000, y = -20 } } }, function(_, w)
+            local p = w.open()
+            assert.are.equal("TOPLEFT", p._points[1][1])
+            assert.are.equal(5000, p._points[1][4])
+            assert.is_true(p._clamped)
+        end)
+        world({ LayerWeaverDB = { panelPoint = { point = "NOWHERE" } } }, function(_, w)
+            assert.are.equal("CENTER", w.open()._points[1][1])
+        end)
+    end)
+
+    it("switches between the list and the options", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            assert.are.equal("Options", p.Tabs[2]:GetText())
+            UI.click(p.Tabs[2])
+            assert.are.equal(2, p.selectedTab)
+            assert.is_false(p._layers:IsShown())
+            assert.is_true(p._options:IsShown())
+            w.layers, w.rev = { layer(1) }, 2
+            NS.onTickRefresh()
+            assert.are.equal(0, #p._layers._rows)
+            UI.click(p.Tabs[1])
+            assert.are.equal(1, #p._layers._rows)
+        end)
+    end)
+end)
+
+describe("options tab", function()
+    -- Every saved setting in its order, with what a new player gets.
+    local ORDER = {
+        { "tooltipLayer", true },
+        { "quietChat", true },
+        { "autoLeave", true },
+        { "autoLeaveDelay" },
+        { "guildLast", true },
+        { "alertToast", false },
+        { "alertSound", false },
+        { "combatPause", true },
+        { "hostGuildOnly", false },
+        { "muteGroupSounds", false },
+        { "interopAnarchy", true },
+        { "skipNear", false, "forever" },
+        { "skipNearYards", nil, "forever" },
+    }
+
+    local function byKey(p)
+        local list, map = {}, {}
+        for _, c in ipairs(p._options.controls) do
+            if c.key then
+                list[#list + 1] = c.key
+                map[c.key] = c
+            end
+        end
+        return list, map
+    end
+
+    it("keeps every setting, its order and its default", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            UI.click(p.Tabs[2])
+            local want = {}
+            local got, map = byKey(p)
+            for _, o in ipairs(ORDER) do
+                if not o[3] or NS.FOREVER then
+                    want[#want + 1] = o[1]
+                    if o[2] ~= nil then assert.are.equal(o[2], map[o[1]]:GetChecked(), o[1]) end
+                end
+            end
+            assert.are.same(want, got)
+            assert.are.same({}, LayerWeaverDB)
+        end)
+    end)
+
+    it("saves a click and undoes it with the next", function()
+        world(nil, function(_, w)
+            local p = w.open()
+            UI.click(p.Tabs[2])
+            local _, map = byKey(p)
+            for _, o in ipairs(ORDER) do
+                if o[2] ~= nil and map[o[1]] then
+                    UI.click(map[o[1]])
+                    assert.are.equal(not o[2], LayerWeaverDB[o[1]], o[1])
+                    UI.click(map[o[1]])
+                    assert.are.equal(o[2], LayerWeaverDB[o[1]], o[1])
+                end
+            end
+        end)
+    end)
+
+    it("steps through the delays and the radius", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            UI.click(p.Tabs[2])
+            local _, map = byKey(p)
+            local delay = map.autoLeaveDelay
+            for _ = 1, #NS.LEAVE_DELAYS do
+                UI.click(delay)
+                assert.are.equal(NS.autoLeaveDelay() .. " s", delay.Text:GetText())
+            end
+            if not NS.FOREVER then return end
+            local seen = {}
+            for i = 1, 4 do
+                UI.click(map.skipNearYards)
+                seen[i] = LayerWeaverDB.skipNearYards
+                assert.are.equal(seen[i] .. " yd", map.skipNearYards.Text:GetText())
+            end
+            assert.are.same({ 200, 50, 100, 150 }, seen)
+        end)
+    end)
+
+    it("has no mute row where the client cannot mute", function()
+        world(nil, function(_, w)
+            w.canMute = false
+            local _, map = byKey(w.open())
+            assert.is_nil(map.muteGroupSounds)
+        end)
+    end)
+
+    it("stays off and says why while LayerAnarchy is loaded", function()
+        world(nil, function(_, w)
+            w.anarchy = false
+            local p = w.open()
+            UI.click(p.Tabs[2])
+            local _, map = byKey(p)
+            UI.click(map.interopAnarchy)
+            assert.is_false(map.interopAnarchy:GetChecked())
+            local said = false
+            for _, c in ipairs(w.calls) do
+                if c[1] == "say" then said = true end
+            end
+            assert.is_true(said)
+        end)
+    end)
+end)

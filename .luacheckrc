@@ -85,6 +85,8 @@ read_globals = {
     "MuteSoundFile",
     "NUM_LE_LFG_CATEGORYS",
     "NWB_CurrentLayer", -- external LayerAnarchy / NWB bridge
+    "PanelTemplates_SetNumTabs",
+    "PanelTemplates_SetTab",
     "PlaySound",
     "RegisterAddonMessagePrefix",
     "ReloadUI",

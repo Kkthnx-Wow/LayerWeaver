@@ -21,6 +21,7 @@ local COL = {
     title = { r = 0.494, g = 0.812, b = 1.0, a = 1.0 },
     text = { r = 1, g = 1, b = 1, a = 0.95 },
     btnText = { r = 1, g = 1, b = 1, a = 0.95 },
+    gold = { r = 1, g = 0.82, b = 0, a = 1.0 },
     dim = { r = 1, g = 1, b = 1, a = 0.52 },
     muted = { r = 1, g = 1, b = 1, a = 0.46 }, -- about 4.5:1 on bg
     ok = { r = 0.38, g = 0.84, b = 0.50, a = 1.0 },
