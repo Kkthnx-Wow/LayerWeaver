@@ -219,4 +219,22 @@ describe("mini bar", function()
             assert.are.same({ point = "BOTTOMLEFT", x = 12, y = 34, hidden = false }, LayerWeaverDB.miniBar)
         end)
     end)
+
+    it("lets a skin draw the states and stops its own pulse", function()
+        world(nil, function(NS, w, _, btn)
+            w.role = "stop"
+            NS.miniBarRefresh()
+            assert.is_true(btn._pulse._playing)
+            local drawn = {}
+            NS.miniBarDrawWith(function(button, state)
+                assert.are.equal(btn, button)
+                drawn[#drawn + 1] = state
+            end)
+            assert.is_false(btn._pulse._playing)
+            NS.miniBarRefresh()
+            w.role = "leave"
+            NS.miniBarRefresh()
+            assert.are.same({ "asking", "leave" }, drawn)
+        end)
+    end)
 end)

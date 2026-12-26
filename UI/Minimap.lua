@@ -130,5 +130,7 @@ function NS.minimapInit()
     end
 
     icons:Register(LDB_NAME, dataObj, LayerWeaverDB.minimap)
+    local button = icons.GetMinimapButton and icons:GetMinimapButton(LDB_NAME)
+    if button then NS.skinPart("minimap", button) end
     NS.minimapRefresh()
 end

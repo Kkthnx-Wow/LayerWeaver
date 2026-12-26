@@ -3,6 +3,7 @@
 --
 -- The state colors every LayerWeaver view shares, and their chat markup. The
 -- windows themselves wear Blizzard's templates and bring no paint of their own.
+-- Another addon can dress them through NS.setSkin.
 
 local _, NS = ...
 
@@ -42,6 +43,59 @@ function NS.themeOnOff(on)
         ON_TEXT, OFF_TEXT = NS.themePaint(NS.L["ON"], COL.ok), NS.themePaint(NS.L["OFF"], COL.off)
     end
     return on and ON_TEXT or OFF_TEXT
+end
+
+-- Texts wearing a palette color, so new colors reach them at once.
+local colored = {}
+
+function NS.setColor(fs, col)
+    if fs._col ~= col then
+        fs._col = col
+        colored[fs] = true
+        fs:SetTextColor(col.r, col.g, col.b)
+    end
+end
+
+-- Takes { name = { r, g, b } } for any of the names above. The tables stay the
+-- same, since the views hold on to them.
+function NS.themeRecolor(colors)
+    for name, col in pairs(COL) do
+        local new = colors[name]
+        if new then
+            col.r, col.g, col.b = new[1], new[2], new[3]
+        end
+    end
+    hexOf = {}
+    ON_TEXT, OFF_TEXT = nil, nil
+    for fs in pairs(colored) do
+        local col = fs._col
+        if col then fs:SetTextColor(col.r, col.g, col.b) end
+    end
+    if NS.onRefresh then NS.onRefresh() end
+end
+
+-- fn(kind, part) runs once for each part of our windows: at once for those that
+-- stand already, and for every later one as soon as it is made. The kinds are
+-- text, button, main, check, row, stripe, scroll, title, heading, tab, bar,
+-- card, window, minibar and minimap.
+local skin
+local waiting = {}
+
+function NS.skinPart(kind, part)
+    if skin then
+        skin(kind, part)
+    else
+        waiting[#waiting + 1] = { kind, part }
+    end
+end
+
+function NS.setSkin(fn)
+    if skin or type(fn) ~= "function" then return end
+    skin = fn
+    for i = 1, #waiting do
+        fn(waiting[i][1], waiting[i][2])
+    end
+    waiting = nil
 end
 
 -- The zone cap turns amber at three moves left and red at none. Above that

@@ -14,10 +14,15 @@ local CHECK_SIZE = 24
 local FILL_SHADE = 0.6 -- keeps white text readable on a filled bar
 local BAR_TEXTURE = "Interface\\TargetingFrame\\UI-StatusBar"
 
+local COL, setColor, skinPart = NS.themeColors, NS.setColor, NS.skinPart
+
 function NS.newText(parent, fontObject, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY", fontObject)
     if justify then fs:SetJustifyH(justify) end
     fs:SetWordWrap(false)
+    -- The colors these fonts have anyway, as palette colors a skin can change.
+    setColor(fs, fontObject:find("Highlight", 1, true) and COL.text or COL.gold)
+    skinPart("text", fs)
     return fs
 end
 
@@ -29,14 +34,6 @@ local function setText(fs, text)
     end
 end
 NS.setText = setText
-
-local function setColor(fs, col)
-    if fs._col ~= col then
-        fs._col = col
-        fs:SetTextColor(col.r, col.g, col.b)
-    end
-end
-NS.setColor = setColor
 
 -- kit is a SOUNDKIT name. An older client may lack one.
 function NS.playUI(kit)
@@ -68,6 +65,7 @@ function NS.newButton(parent, text, width, tipFn, big)
     btn.Text:SetWordWrap(false)
     setText(btn.Text, text)
     if tipFn then addTip(btn, "ANCHOR_TOP", tipFn) end
+    skinPart(big and "main" or "button", btn)
     return btn
 end
 
@@ -100,6 +98,7 @@ function NS.newCheck(parent, text, get, set, tip)
     setArt(box:GetCheckedTexture(), "checkmark-minimal")
     box.Text:SetFontObject("GameFontNormalSmall")
     box.Text:SetWordWrap(false)
+    setColor(box.Text, COL.gold)
     setText(box.Text, text)
 
     function box:Refresh()
@@ -120,6 +119,8 @@ function NS.newCheck(parent, text, get, set, tip)
         wash:SetColorTexture(1, 1, 1, ROW_WASH)
         wash:SetPoint("TOPLEFT", -reach, 0)
         wash:SetPoint("BOTTOMRIGHT")
+        self.wash = wash
+        skinPart("row", self)
     end
 
     box:SetScript("OnClick", function(self)
@@ -131,6 +132,7 @@ function NS.newCheck(parent, text, get, set, tip)
         return tip
     end) end
     box:Refresh()
+    skinPart("check", box)
     return box
 end
 
@@ -148,6 +150,7 @@ function NS.newScroll(parent)
     ScrollUtil.InitScrollFrameWithScrollBar(scroll, bar)
     bar:SetHideIfUnscrollable(true)
     scroll.ScrollBar = bar
+    skinPart("scroll", scroll)
     return scroll, child
 end
 
@@ -170,6 +173,8 @@ function NS.newTitle(parent)
     local title = NS.newText(parent, "GameFontNormalHuge", "CENTER")
     title:SetPoint("CENTER", parent, "TOP", 0, -45)
     title:SetWidth(212) -- clear of the portrait
+    title.line = line
+    skinPart("title", title)
     return title
 end
 
@@ -184,6 +189,8 @@ function NS.newHeading(parent, text)
     fs:SetPoint("CENTER", 0, 1)
     fs:SetWidth(176)
     setText(fs, text)
+    f.art, f.Text = art, fs
+    skinPart("heading", f)
     return f
 end
 
@@ -225,6 +232,8 @@ function NS.newSideTab(parent, icon, name, onClick)
     addTip(tab, "ANCHOR_RIGHT", function()
         return name
     end)
+    tab.SelectedTexture, tab.HighlightTexture = selected, hover
+    skinPart("tab", tab)
     return tab
 end
 
@@ -239,9 +248,9 @@ function NS.newCapBar(parent)
         function bar:SetLeft(left)
             if self.left == left then return end
             self.left = left
-            setColor(self.Text, left > 0 and NS.themeColors.text or NS.themeColors.danger)
+            setColor(self.Text, left > 0 and COL.text or COL.danger)
             local kind, col = ColoredProgressBarMixin.ColorType, NS.themeCapColor(left)
-            local green = col == NS.themeColors.ok
+            local green = col == COL.ok
             self:SetFillTextureByColorType(green and kind.Green or kind.White)
             local r, g, b = 1, 1, 1
             if not green then
@@ -250,6 +259,8 @@ function NS.newCapBar(parent)
             self.Fill:SetVertexColor(r, g, b)
             self:SetFillPercent(left / total)
         end
+        setColor(bar.Text, COL.text)
+        skinPart("bar", bar)
         return bar
     end
 
@@ -270,7 +281,7 @@ function NS.newCapBar(parent)
     function bar:SetLeft(left)
         if self.left == left then return end
         self.left = left
-        setColor(self.Text, left > 0 and NS.themeColors.text or NS.themeColors.danger)
+        setColor(self.Text, left > 0 and COL.text or COL.danger)
         local col = NS.themeCapColor(left)
         fill:SetStatusBarColor(col.r * FILL_SHADE, col.g * FILL_SHADE, col.b * FILL_SHADE)
         fill:SetValue(left)

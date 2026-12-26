@@ -37,4 +37,40 @@ describe("theme", function()
         assert.are.equal(COL.warn, NS.themeCapColor(1))
         assert.are.equal(COL.danger, NS.themeCapColor(0, COL.text))
     end)
+
+    it("gives texts and markup new colors at once", function()
+        local NS = theme()
+        local COL = NS.themeColors
+        local fs = { calls = 0 }
+        function fs:SetTextColor(r)
+            self.r, self.calls = r, self.calls + 1
+        end
+        NS.setColor(fs, COL.ok)
+        NS.setColor(fs, COL.ok)
+        assert.are.equal(1, fs.calls)
+        assert.are.equal("|cff61d680Hi|r", NS.themePaint("Hi", COL.ok))
+        NS.themeRecolor({ ok = { 1, 0, 0 }, nobody = { 0, 0, 0 } })
+        assert.are.equal(1, fs.r)
+        assert.are.equal("|cffff0000Hi|r", NS.themePaint("Hi", COL.ok))
+        assert.are.equal("|cffff0000ON|r", NS.themeOnOff(true))
+        assert.are.equal(1, COL.text.r)
+        assert.is_nil(COL.nobody)
+    end)
+
+    it("shows a skin every part once, older ones first", function()
+        local NS = theme()
+        local seen = {}
+        NS.skinPart("button", "a")
+        NS.skinPart("card", "b")
+        NS.setSkin("not a function")
+        NS.setSkin(function(kind, part)
+            seen[#seen + 1] = kind .. part
+        end)
+        NS.skinPart("text", "c")
+        -- The first skin stays.
+        NS.setSkin(function()
+            seen[#seen + 1] = "second"
+        end)
+        assert.are.same({ "buttona", "cardb", "textc" }, seen)
+    end)
 end)

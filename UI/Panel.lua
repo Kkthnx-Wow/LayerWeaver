@@ -122,6 +122,7 @@ local function getOrCreateCard(child, idx, cards)
     card:SetScript("OnEnter", cardEnter)
     card:SetScript("OnLeave", NS.hideTip)
     cards[idx] = card
+    NS.skinPart("card", card)
     return card
 end
 
@@ -273,6 +274,7 @@ local function buildPanel()
     panel._layers = buildLayersPage()
     panel._options = NS.buildOptions(panel)
     buildTabs()
+    NS.skinPart("window", panel)
     selectTab(false)
 end
 

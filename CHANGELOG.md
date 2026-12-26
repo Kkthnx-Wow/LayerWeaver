@@ -55,6 +55,8 @@
 
 ### Changed
 
+- Other addons can dress LayerWeaver's windows. TonalUI does, with its own
+  cards, colors and icons.
 - The panel now looks like one of the game's own windows. Your layer is in large
   type at the top, with one big swap button and a card for each known layer that
   says when you last saw it. The window is only as tall as its cards need.

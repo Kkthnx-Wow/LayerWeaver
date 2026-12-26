@@ -39,8 +39,13 @@ local STATE_ART = {
     leave = { texture = "iconleave64", tint = WHITE },
 }
 
+-- A skin's own way to show a state, in place of the icons above.
+local drawState
+
 -- The refresh calls this only when the state changes.
 local function applyState(btn, state)
+    btn._state = state
+    if drawState then return drawState(btn, state) end
     local s = STATE_ART[state] or STATE_ART.swap
     local texture = s.texture and (NS.MEDIA .. s.texture) or NS.swapIcon()
     btn._icon:SetTexture(texture)
@@ -53,7 +58,6 @@ local function applyState(btn, state)
     else
         btn._pulse:Stop()
     end
-    btn._state = state
 end
 
 -- The group wins, then our own ask, then an empty cap.
@@ -204,6 +208,7 @@ local function buildBar()
     end)
     bar:SetScript("OnLeave", NS.hideTip)
     bar:Hide()
+    NS.skinPart("minibar", bar)
     return bar
 end
 
@@ -262,6 +267,15 @@ function NS.miniBarRefresh()
     if not resized then return end
     local width = math.max(textWidth(bar._line), textWidth(bar._cap))
     bar:SetWidth(math.max(MIN_W, math.ceil(width) + PAD + MARK_W + ICON + ICON_INSET + 12))
+end
+
+-- fn(button, state) with the states swap, dry, asking and leave.
+function NS.miniBarDrawWith(fn)
+    drawState = fn
+    if not bar then return end
+    bar._actBtn._pulse:Stop()
+    bar._actBtn._state = nil
+    NS.miniBarRefresh()
 end
 
 function NS.miniBarShown()

@@ -75,6 +75,7 @@ function NS.buildOptions(parent)
         tex:SetColorTexture(1, 1, 1, STRIPE)
         tex:SetPoint("TOPLEFT", 0, -y)
         tex:SetSize(WIDTH, ROW_H)
+        NS.skinPart("stripe", tex)
     end
     local function header(text)
         NS.newHeading(child, text):SetPoint("TOP", 0, -y)
