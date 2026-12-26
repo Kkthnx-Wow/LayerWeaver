@@ -120,7 +120,7 @@ describe("main window", function()
     it("is one of the game's portrait windows, closed by Escape", function()
         world(nil, function(NS, w)
             local p = w.open()
-            assert.are.equal("ButtonFrameTemplate", p._template)
+            assert.are.equal("PortraitFrameTemplate", p._template)
             assert.are.equal("LayerWeaver", p._title)
             assert.are.equal("LayerWeaverPanel", UISpecialFrames[1])
             NS.panelToggle()
@@ -135,8 +135,8 @@ describe("main window", function()
             local cases = {
                 { "on", nil, "Hosting", "Host: ON" },
                 { "off", nil, "Host OFF", "Host: OFF" },
-                { "paused", "in combat", "Paused", "Paused" },
-                { "auto", "4:00", "Host 4:00", "Host: ON" },
+                { "paused", "in combat", "Paused: in combat", "Paused" },
+                { "auto", "4:00", "Host 4:00, after your swap", "Host: ON" },
             }
             for _, c in ipairs(cases) do
                 w.host, w.hostInfo = c[1], c[2]
@@ -144,7 +144,6 @@ describe("main window", function()
                 assert.are.equal(c[3], p._hostText:GetText())
                 assert.are.equal(c[4], p._hostBtn.Text:GetText())
             end
-            assert.are.equal("after your swap", p._hostSub:GetText())
         end)
     end)
 
@@ -170,12 +169,12 @@ describe("main window", function()
     it("shows the swaps left and when an empty cap frees up", function()
         world(nil, function(NS, w)
             local p = w.open()
-            assert.are.equal(6, p._capBar._value)
-            assert.are.equal("Zone swaps: 6 / " .. NS.CAP_TOTAL .. " left", p._capText:GetText())
+            assert.are.equal(6, p._capBar.left)
+            assert.are.equal("Zone swaps: 6 / " .. NS.CAP_TOTAL .. " left", p._capBar.Text:GetText())
             w.left, w.resetIn = 0, 65
             NS.onTickRefresh()
-            assert.are.equal(0, p._capBar._value)
-            assert.are.equal("0 / " .. NS.CAP_TOTAL .. " left. Cap resets in 1:05", p._capText:GetText())
+            assert.are.equal(0, p._capBar.left)
+            assert.are.equal("Cap resets in 1:05", p._capBar.Text:GetText())
         end)
     end)
 
@@ -188,11 +187,15 @@ describe("main window", function()
             end
             w.rev, w.current = 2, "id4"
             NS.onTickRefresh()
-            local rows = p._layers._rows
+            local rows = p._layers._cards
             assert.are.equal(30, #rows)
             assert.is_false(p._layers._empty:IsShown())
             assert.are.equal("B", rows[1]._letter:GetText())
-            assert.are.equal("Here", rows[2]._tag:GetText())
+            assert.are.equal("You are here", rows[2]._tag:GetText())
+            assert.are.equal("Click to ask", rows[1]._tag:GetText())
+            assert.is_true(rows[1]._icon:IsShown())
+            assert.is_false(rows[2]._icon:IsShown())
+            assert.is_false(rows[30]._icon:IsShown())
             assert.are.equal("Ashenvale", rows[30]._zone:GetText())
             w.layers, w.rev = { layer(1) }, 3
             NS.onTickRefresh()
@@ -204,7 +207,7 @@ describe("main window", function()
     it("asks for the clicked layer, or any layer on a private build", function()
         world(nil, function(NS, w)
             w.layers, w.current = { layer(1), layer(2) }, "id1"
-            local rows = w.open()._layers._rows
+            local rows = w.open()._layers._cards
             UI.click(rows[1])
             assert.are.equal("notice", w.calls[1][1])
             UI.click(rows[2])
@@ -230,6 +233,33 @@ describe("main window", function()
         end)
     end)
 
+    it("is as tall as its cards, up to five", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            local function tall(n)
+                w.layers, w.rev = {}, w.rev + 1
+                for i = 1, n do
+                    w.layers[i] = layer(i)
+                end
+                NS.onTickRefresh()
+                return p:GetHeight()
+            end
+            assert.are.equal(tall(0), tall(2))
+            assert.is_true(tall(3) > tall(2))
+            assert.are.equal(tall(5), tall(30))
+        end)
+    end)
+
+    it("hangs from its top left corner, so buttons stay put as it grows", function()
+        world(nil, function(_, w)
+            local p = w.open()
+            p._left, p._top = 100, 900
+            p._scripts.OnDragStop(p)
+            assert.are.same({ "TOPLEFT", UIParent, "TOPLEFT", 100, -180 }, p._points[1])
+            assert.are.same({ point = "TOPLEFT", x = 100, y = -180 }, LayerWeaverDB.panelPoint)
+        end)
+    end)
+
     it("returns to its saved place and stays on the screen", function()
         world({ LayerWeaverDB = { panelPoint = { point = "TOPLEFT", x = 5000, y = -20 } } }, function(_, w)
             local p = w.open()
@@ -245,16 +275,17 @@ describe("main window", function()
     it("switches between the list and the options", function()
         world(nil, function(NS, w)
             local p = w.open()
-            assert.are.equal("Options", p.Tabs[2]:GetText())
-            UI.click(p.Tabs[2])
-            assert.are.equal(2, p.selectedTab)
+            UI.click(p._tabOptions)
+            assert.is_true(p._tabOptions.selected)
+            assert.is_false(p._tabLayers.selected)
+            assert.is_true(#p._tabOptions._points > 0 and #p._tabLayers._points > 0)
             assert.is_false(p._layers:IsShown())
             assert.is_true(p._options:IsShown())
             w.layers, w.rev = { layer(1) }, 2
             NS.onTickRefresh()
-            assert.are.equal(0, #p._layers._rows)
-            UI.click(p.Tabs[1])
-            assert.are.equal(1, #p._layers._rows)
+            assert.are.equal(0, #p._layers._cards)
+            UI.click(p._tabLayers)
+            assert.are.equal(1, #p._layers._cards)
         end)
     end)
 end)
@@ -291,7 +322,7 @@ describe("options tab", function()
     it("keeps every setting, its order and its default", function()
         world(nil, function(NS, w)
             local p = w.open()
-            UI.click(p.Tabs[2])
+            UI.click(p._tabOptions)
             local want = {}
             local got, map = byKey(p)
             for _, o in ipairs(ORDER) do
@@ -308,7 +339,7 @@ describe("options tab", function()
     it("saves a click and undoes it with the next", function()
         world(nil, function(_, w)
             local p = w.open()
-            UI.click(p.Tabs[2])
+            UI.click(p._tabOptions)
             local _, map = byKey(p)
             for _, o in ipairs(ORDER) do
                 if o[2] ~= nil and map[o[1]] then
@@ -324,7 +355,7 @@ describe("options tab", function()
     it("steps through the delays and the radius", function()
         world(nil, function(NS, w)
             local p = w.open()
-            UI.click(p.Tabs[2])
+            UI.click(p._tabOptions)
             local _, map = byKey(p)
             local delay = map.autoLeaveDelay
             for _ = 1, #NS.LEAVE_DELAYS do
@@ -342,6 +373,18 @@ describe("options tab", function()
         end)
     end)
 
+    it("switches a step off along with the option it belongs to", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            UI.click(p._tabOptions)
+            local _, map = byKey(p)
+            assert.is_true(map.autoLeaveDelay:IsEnabled())
+            UI.click(map.autoLeave)
+            assert.is_false(map.autoLeaveDelay:IsEnabled())
+            if NS.FOREVER then assert.is_false(map.skipNearYards:IsEnabled()) end
+        end)
+    end)
+
     it("has no mute row where the client cannot mute", function()
         world(nil, function(_, w)
             w.canMute = false
@@ -354,7 +397,7 @@ describe("options tab", function()
         world(nil, function(_, w)
             w.anarchy = false
             local p = w.open()
-            UI.click(p.Tabs[2])
+            UI.click(p._tabOptions)
             local _, map = byKey(p)
             UI.click(map.interopAnarchy)
             assert.is_false(map.interopAnarchy:GetChecked())

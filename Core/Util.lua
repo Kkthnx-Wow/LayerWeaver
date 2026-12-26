@@ -257,11 +257,12 @@ function NS.posDist(a, b)
 end
 
 local PARTY_MAX = 5
+local NOBODY = {} -- shared by every solo answer, so callers only read it
 
 -- Party member names without the player, or nil in a raid or when a name
 -- cannot be read.
 function NS.groupMembers()
-    if not IsInGroup() then return {} end
+    if not IsInGroup() then return NOBODY end
     if IsInRaid() then return nil end
     local list = {}
     for i = 1, PARTY_MAX - 1 do

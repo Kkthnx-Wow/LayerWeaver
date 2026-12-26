@@ -95,4 +95,17 @@ describe("translations", function()
             end
         end
     end)
+
+    it("defines no key twice, since the later line would win unseen", function()
+        for _, locale in ipairs({ "deDE", "esES", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW" }) do
+            local seen = {}
+            for line in io.lines("Locales/" .. locale .. ".lua") do
+                local key = string.match(line, '^L%[(".-")%]')
+                if key then
+                    assert.is_nil(seen[key], locale .. " " .. key)
+                    seen[key] = true
+                end
+            end
+        end
+    end)
 end)

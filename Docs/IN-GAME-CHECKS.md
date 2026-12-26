@@ -56,8 +56,13 @@ the addon decided.
 
 Do these at UI scale 0.64 and 1.0, on Forever and on Classic Era or TBC.
 
-- `/lw`: the portrait shows the logo, both tabs hang under the window, and no
-  text touches a border or another text. Escape and the X close it.
+- `/lw`: the portrait shows the logo, both tabs sit on the right edge with a
+  tooltip each, and no text touches a border or another text. Escape and the X
+  close it.
+- The swaps bar is framed like a reputation bar, green, amber from three left,
+  and says when the cap resets at none.
+- Walk until a third layer shows: the window grows downward by one card and the
+  buttons do not move. With more than five, the list scrolls one card a notch.
 - Drag it to every screen edge: the window and its tabs stay on the screen.
   `/reload`: it returns to the same place.
 - Options tab: the scroll bar shows only when the rows do not fit. Click each
@@ -66,6 +71,7 @@ Do these at UI scale 0.64 and 1.0, on Forever and on Classic Era or TBC.
 - Right-click the mini bar and the minimap button: the menu opens at the cursor
   and closes on a click elsewhere. Flip a switch: the check mark follows.
 - Start an ask: the mini bar icon fades in and out, and stops when the ask ends.
+- Mini bar: a long line makes it grow to the left, the swap icon stays put.
 - A camp aura (Forever): hosting pauses at your own camp with either aura.
 - `/run UpdateAddOnMemoryUsage() print(GetAddOnMemoryUsage("LayerWeaver"))` a few
   minutes apart, with the mini bar on and off: the number settles.

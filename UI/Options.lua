@@ -9,8 +9,8 @@ local _, NS = ...
 local L = NS.L
 
 local WIDTH = 298 -- the scroll child, clear of the scroll bar
-local ROW_H, HEADER_H = 24, 24
-local LABEL_X = 26 -- where a step row's label lines up with the check labels
+local ROW_H, HEADER_H = 24, 38
+local LABEL_X = 22 -- where a step row's label lines up with the check labels
 local STEP_W = 64
 
 local page
@@ -32,6 +32,8 @@ end
 -- Runs on a click and while the tab is open. A hidden tab does no work.
 function NS.optionsRefresh()
     if not (page and page:IsVisible()) then return end
+    local st = NS.hostStats()
+    NS.setText(page.stats, string.format(L["Req: %d  Askers: %d  Inv: %d  Joined: %d"], st.requests, st.askers, st.invites, st.joined))
     for i = 1, #controls do
         controls[i]:Refresh()
     end
@@ -44,16 +46,28 @@ end
 
 function NS.buildOptions(parent)
     page = CreateFrame("Frame", nil, parent)
+    page:SetAllPoints()
+    NS.setText(NS.newTitle(page), L["Options"])
+
+    -- Session counts and version, along the bottom.
+    local version = NS.newText(page, "GameFontHighlightSmall", "RIGHT")
+    version:SetPoint("BOTTOMRIGHT", -14, 11)
+    NS.setText(version, "v" .. NS.VERSION)
+    local stats = NS.newText(page, "GameFontHighlightSmall", "LEFT")
+    stats:SetPoint("BOTTOMLEFT", 14, 11)
+    stats:SetPoint("RIGHT", version, "LEFT", -6, 0)
+    NS.setColor(version, NS.themeColors.dim)
+    NS.setColor(stats, NS.themeColors.dim)
+    page.stats = stats
+
     local scroll, child = NS.newScroll(page)
-    scroll:SetPoint("TOPLEFT", 8, -8)
-    scroll:SetPoint("BOTTOMRIGHT", -22, 4)
+    scroll:SetPoint("TOPLEFT", 14, -74)
+    scroll:SetPoint("BOTTOMRIGHT", -24, 28)
     child:SetWidth(WIDTH)
 
     local y = 0
     local function header(text)
-        local fs = NS.newText(child, "GameFontNormal", "LEFT")
-        fs:SetPoint("TOPLEFT", 4, -(y + 6))
-        NS.setText(fs, text)
+        NS.newHeading(child, text):SetPoint("TOP", 0, -y)
         y = y + HEADER_H
     end
     local function check(text, get, set, tip)
@@ -80,7 +94,8 @@ function NS.buildOptions(parent)
         box.key = key
     end
     -- A label and a button that steps through the values.
-    local function step(key, text, value, advance, tip)
+    -- usable says whether the option it belongs to is on.
+    local function step(key, text, value, advance, usable, tip)
         local btn = NS.newButton(child, value(), STEP_W, tip and function()
             return tip
         end)
@@ -91,17 +106,24 @@ function NS.buildOptions(parent)
         end)
         function btn:Refresh()
             NS.setText(self.Text, value())
+            local on = usable()
+            if self.usable ~= on then
+                self.usable = on
+                self:SetEnabled(on)
+                NS.setColor(self.label, on and NS.themeColors.text or NS.themeColors.dim)
+            end
         end
         btn.key = key
         local fs = NS.newText(child, "GameFontHighlightSmall", "LEFT")
         fs:SetPoint("LEFT", child, "TOPLEFT", LABEL_X, -(y + 11))
         fs:SetPoint("RIGHT", btn, "LEFT", -4, 0)
         NS.setText(fs, text)
+        btn.label = fs
         controls[#controls + 1] = btn
         y = y + ROW_H
     end
 
-    header(L["General"])
+    header(L["General Options"])
     check(L["Show mini bar"], function()
         return NS.miniBarShown and NS.miniBarShown() or false
     end, function()
@@ -119,6 +141,8 @@ function NS.buildOptions(parent)
     flag("autoLeave", true, L["Auto-leave host group"], L["Leave a LayerWeaver host group once the swap is done. The wait is set below."])
     step("autoLeaveDelay", L["Leave after:"], delayText, function()
         NS.autoLeaveDelayNext()
+    end, function()
+        return settingsDB().autoLeave ~= false
     end, L["Seconds after joining the host group. A host who has not moved you yet gets at least 4 seconds."])
     flag("guildLast", true, L["Ask own guild last"], L["Prefer asking non-guild players in your zone before guildmates."])
     flag("alertToast", false, L["Show a message on layer change"], L["Flash the new layer in the middle of the screen when it changes inside a zone."])
@@ -152,6 +176,8 @@ function NS.buildOptions(parent)
         step("skipNearYards", L["Nearby radius:"], yardsText, function()
             local cur = tonumber(settingsDB().skipNearYards) or 150
             settingsDB().skipNearYards = (cur < 100 and 100) or (cur < 150 and 150) or (cur < 200 and 200) or 50
+        end, function()
+            return settingsDB().skipNear == true
         end)
     end
 

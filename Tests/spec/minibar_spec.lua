@@ -7,7 +7,7 @@ local base = require("Tests.wow_mock")
 local UI = require("Tests.fake_ui")
 
 local function world(db, fn)
-    local w = { now = 1000, role = "swap", host = "on", left = 5, layer = "Layer A", calls = {} }
+    local w = { now = 1000, role = "swap", host = "on", left = 5, layer = "Layer A", mark = "A", calls = {} }
     UI.with({
         LayerWeaverDB = db or {},
         GetTime = function()
@@ -26,7 +26,7 @@ local function world(db, fn)
             showTip = function() end,
             hideTip = function() end,
             layerStatusText = function()
-                return w.layer
+                return w.layer, "layer", false, w.mark
             end,
             capStatus = function()
                 return w.left
@@ -96,9 +96,15 @@ describe("mini bar", function()
         world(nil, function(NS, w, bar)
             local function reads(text)
                 NS.miniBarRefresh()
-                assert.are.equal(text .. " (5/" .. NS.CAP_TOTAL .. ")", bar._subFS:GetText())
+                assert.are.equal(text, bar._line:GetText())
             end
             reads("Hosting")
+            assert.are.equal("A", bar._mark:GetText())
+            assert.are.equal("5 / " .. NS.CAP_TOTAL, bar._cap.Text:GetText())
+            w.mark, w.layer = nil, "In flight"
+            reads("In flight")
+            assert.are.equal("?", bar._mark:GetText())
+            w.mark = "A"
             w.host, w.hostInfo = "auto", "4:00"
             reads("Host 4:00")
             w.host = "paused"
@@ -115,12 +121,21 @@ describe("mini bar", function()
     it("grows with a long line and writes nothing when nothing changed", function()
         world(nil, function(NS, w, bar)
             local width = bar:GetWidth()
-            w.layer = string.rep("x", 60)
+            w.short = string.rep("x", 60)
             NS.miniBarRefresh()
             assert.is_true(bar:GetWidth() > width)
             local before = UI.writes
             NS.miniBarRefresh()
             assert.are.equal(before, UI.writes)
+        end)
+    end)
+
+    it("grows to the left, so the swap button stays under the cursor", function()
+        world(nil, function(_, _, bar)
+            bar._right, bar._top = 1500, 700
+            bar._scripts.OnDragStop(bar)
+            assert.are.same({ "TOPRIGHT", UIParent, "TOPRIGHT", -420, -380 }, bar._points[1])
+            assert.are.equal("TOPRIGHT", LayerWeaverDB.miniBar.point)
         end)
     end)
 

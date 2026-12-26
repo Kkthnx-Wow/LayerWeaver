@@ -11,8 +11,8 @@ local Frame = {}
 
 -- Parts a Blizzard template adds, by template name.
 local PARTS = {
-    ButtonFrameTemplate = { "Inset", "CloseButton" },
-    PanelTabButtonTemplate = { "Text" },
+    PortraitFrameTemplate = { "CloseButton" },
+    ColoredProgressBarTemplate = { "Fill", "Text" },
     UIPanelButtonTemplate = { "Text" },
     UICheckButtonTemplate = { "Text" },
 }
@@ -34,10 +34,6 @@ local function make(kind, name, parent, template)
     })
     for _, part in ipairs(PARTS[template] or {}) do
         f[part] = make(part == "Text" and "FontString" or "Frame", nil, f)
-    end
-    if template == "PanelTabButtonTemplate" and parent then
-        parent.Tabs = parent.Tabs or {}
-        parent.Tabs[#parent.Tabs + 1] = f
     end
     if name then _G[name] = f end
     return f
@@ -172,6 +168,31 @@ end
 function Frame:ClearAllPoints()
     self._points = {}
 end
+function Frame:SetAtlas(name)
+    write(self)._atlas = name
+end
+function Frame:SetFontObject(font)
+    write(self)._font = font
+end
+function Frame:SetFillPercent(p)
+    write(self)._value = p
+end
+function Frame:SetEnabled(on)
+    self._enabled = on
+end
+function Frame:IsEnabled()
+    return self._enabled ~= false
+end
+-- Where a test puts a frame on a 1920 by 1080 screen.
+function Frame:GetLeft()
+    return self._left
+end
+function Frame:GetRight()
+    return self._right
+end
+function Frame:GetTop()
+    return self._top
+end
 function Frame:GetPoint()
     local p = self._points[1] or {}
     return p[1], p[2], p[3], p[4], p[5]
@@ -207,16 +228,17 @@ function UI.with(extra, fn)
         CreateFrame = function(kind, name, parent, template)
             return make(kind, name, parent, template)
         end,
-        UIParent = make("Frame"),
+        UIParent = false,
         UISpecialFrames = {},
         GameTooltip = make("GameTooltip"),
         ScrollUtil = { InitScrollFrameWithScrollBar = function() end },
-        PanelTemplates_SetNumTabs = function(f, n)
-            f.numTabs = n
-        end,
-        PanelTemplates_SetTab = function(f, id)
-            f.selectedTab = id
-        end,
+        -- Every client has the art it is asked for.
+        C_Texture = {
+            GetAtlasInfo = function(name)
+                return { name = name }
+            end,
+        },
+        ColoredProgressBarMixin = { ColorType = { Red = 1, Green = 2, Blue = 3, White = 4 } },
         LayerWeaverDB = {},
         LayerWeaverPanel = false,
         LayerWeaverMiniBar = false,
@@ -232,6 +254,8 @@ function UI.with(extra, fn)
     for k, v in pairs(fakes) do
         _G[k] = v or nil
     end
+    UIParent = make("Frame")
+    UIParent._top, UIParent._right = 1080, 1920
     UI.writes, UI.frames = 0, {}
     local ok, err = pcall(fn)
     for k in pairs(fakes) do

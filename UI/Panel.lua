@@ -1,9 +1,10 @@
 -- LayerWeaver
 -- Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
 --
--- The main window, on Blizzard's portrait window template with two tabs.
--- Rows are pooled and the display order is cached, so a refresh while open
--- allocates no tables per tick.
+-- The main window: your layer in large type, the zone swaps left, one swap
+-- button, and a card for each known layer. The window is as tall as its cards
+-- need. Cards are pooled and the display order is cached, so a refresh while
+-- open allocates no tables per tick.
 
 local _, NS = ...
 
@@ -12,10 +13,13 @@ local L = NS.L
 local newText, newButton, setText, setColor = NS.newText, NS.newButton, NS.setText, NS.setColor
 local CAP_TOTAL = NS.CAP_TOTAL
 
-local W, H = 338, 440
-local TAB_LAYERS, TAB_OPTIONS = 1, 2
-local TABS_H = 30 -- how far the tabs hang under the window
-local LIST_W, ROW_H = 300, 20
+local W = 338
+local PAD = 16
+local OPTIONS_H = 486
+local LIST_TOP = 262 -- where the cards start
+local CARD_W, CARD_H, CARD_STEP = 306, 40, 42
+local CARDS_MIN, CARDS_MAX = 2, 5 -- shown before the list scrolls
+local BOTTOM = 12
 
 local panel
 local refreshPanel
@@ -26,7 +30,22 @@ local function savePanelPos()
     if type(LayerWeaverDB) == "table" and point and x and y then LayerWeaverDB.panelPoint = { point = point, x = x, y = y } end
 end
 
-local function rowClick(self)
+-- Holds the window by its top left corner, so it grows downward and no button
+-- moves from under the cursor when a layer is found.
+local function pinTop()
+    local left, top, screenTop = panel:GetLeft(), panel:GetTop(), UIParent:GetTop()
+    if not (left and top and screenTop) then return end
+    panel:ClearAllPoints()
+    panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left, top - screenTop)
+end
+
+local function setHeight(h)
+    if panel._tall == h then return end
+    panel._tall = h
+    panel:SetHeight(h)
+end
+
+local function cardClick(self)
     if not self._entry then return end
     if self._isHere then
         NS.requestSetNotice(L["You are already on that layer."], 10)
@@ -35,91 +54,45 @@ local function rowClick(self)
     NS.requestSwap(not NS.layerIsPrivate() and self._entry.id or nil)
 end
 
-local function getOrCreateRow(child, idx, rows)
-    if rows[idx] then return rows[idx] end
-    local row = CreateFrame("Button", nil, child)
-    row:SetSize(LIST_W, ROW_H)
-    row:SetPoint("TOPLEFT", 0, -(idx - 1) * ROW_H)
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+local function getOrCreateCard(child, idx, cards)
+    if cards[idx] then return cards[idx] end
+    local card = CreateFrame("Button", nil, child)
+    card:SetSize(CARD_W, CARD_H)
+    card:SetPoint("TOPLEFT", 0, -(idx - 1) * CARD_STEP)
+    local bg = card:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    NS.setArt(bg, "friends-card-default", "ClickCastList-ButtonBackground")
+    -- The same art marks the card under the cursor and the layer you are on.
+    local hover = card:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetBlendMode("ADD")
+    NS.setArt(hover, "friends-card-selected", "ClickCastList-ButtonHighlight")
+    local mark = card:CreateTexture(nil, "BORDER")
+    mark:SetAllPoints()
+    mark:SetBlendMode("ADD")
+    NS.setArt(mark, "friends-card-selected", "ClickCastList-ButtonHighlight")
+    card._mark = mark
 
-    row._letter = newText(row, "GameFontNormal", "LEFT")
-    row._letter:SetPoint("LEFT", 8, 0)
-    row._letter:SetWidth(30)
+    card._letter = newText(card, "GameFontNormalHuge", "CENTER")
+    card._letter:SetPoint("LEFT", 6, 0)
+    card._letter:SetWidth(40)
 
-    row._tag = newText(row, "GameFontHighlightSmall", "RIGHT")
-    row._tag:SetPoint("RIGHT", -8, 0)
+    local icon = card:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(22, 22)
+    icon:SetPoint("RIGHT", -10, 0)
+    icon:SetTexture(NS.MEDIA .. "iconswap64")
+    card._icon = icon
 
-    row._zone = newText(row, "GameFontHighlightSmall", "LEFT")
-    row._zone:SetPoint("LEFT", row._letter, "RIGHT", 4, 0)
-    row._zone:SetPoint("RIGHT", row._tag, "LEFT", -8, 0)
+    card._zone = newText(card, "GameFontHighlight", "LEFT")
+    card._zone:SetPoint("TOPLEFT", 52, -6)
+    card._zone:SetPoint("RIGHT", icon, "LEFT", -6, 0)
+    card._tag = newText(card, "GameFontHighlightSmall", "LEFT")
+    card._tag:SetPoint("BOTTOMLEFT", 52, 7)
+    card._tag:SetPoint("RIGHT", icon, "LEFT", -6, 0)
 
-    row:SetScript("OnClick", rowClick)
-    rows[idx] = row
-    return row
-end
-
--- Layer and zone beside the portrait, hosting on the right, swaps below.
-local function buildHeader()
-    local layerText = newText(panel, "GameFontNormalLarge", "LEFT")
-    layerText:SetPoint("TOPLEFT", 62, -27)
-    layerText:SetWidth(138)
-    panel._layerText = layerText
-
-    local zoneText = newText(panel, "GameFontHighlightSmall", "LEFT")
-    zoneText:SetPoint("TOPLEFT", layerText, "BOTTOMLEFT", 0, -2)
-    zoneText:SetWidth(138)
-    panel._zoneText = zoneText
-
-    local hostText = newText(panel, "GameFontNormal", "RIGHT")
-    hostText:SetPoint("TOPRIGHT", -12, -29)
-    hostText:SetWidth(122)
-    panel._hostText = hostText
-
-    local hostSub = newText(panel, "GameFontHighlightSmall", "RIGHT")
-    hostSub:SetPoint("TOPRIGHT", hostText, "BOTTOMRIGHT", 0, -4)
-    hostSub:SetWidth(122)
-    panel._hostSub = hostSub
-
-    local capBox = CreateFrame("Frame", nil, panel, "InsetFrameTemplate")
-    capBox:SetPoint("TOPLEFT", 4, -62)
-    capBox:SetPoint("TOPRIGHT", -6, -62)
-    capBox:SetHeight(22)
-    local capBar = NS.newStatusBar(capBox)
-    capBar:SetPoint("TOPLEFT", 4, -4)
-    capBar:SetPoint("BOTTOMRIGHT", -4, 4)
-    capBar:SetMinMaxValues(0, CAP_TOTAL)
-    panel._capBar = capBar
-    local capText = newText(capBar, "GameFontHighlightSmall", "CENTER")
-    capText:SetPoint("CENTER")
-    capText:SetWidth(W - 30)
-    panel._capText = capText
-end
-
-local function buildLayersPage(parent)
-    local page = CreateFrame("Frame", nil, parent)
-
-    local heading = newText(page, "GameFontNormalSmall", "LEFT")
-    heading:SetPoint("TOPLEFT", 12, -8)
-    setText(heading, L["Known Layers"])
-
-    local hint = newText(page, "GameFontDisableSmall", "RIGHT")
-    hint:SetPoint("TOPRIGHT", -12, -8)
-    page._hint = hint
-
-    local scroll, child = NS.newScroll(page)
-    scroll:SetPoint("TOPLEFT", 6, -24)
-    scroll:SetPoint("BOTTOMRIGHT", -22, 4)
-    child:SetWidth(LIST_W)
-    page._child = child
-    page._rows = {}
-
-    local empty = newText(page, "GameFontDisable", "CENTER")
-    empty:SetPoint("CENTER", 0, 0)
-    empty:SetWidth(240)
-    empty:SetWordWrap(true)
-    setText(empty, L["No layers seen yet. Walk near some creatures."])
-    page._empty = empty
-    return page
+    card:SetScript("OnClick", cardClick)
+    cards[idx] = card
+    return card
 end
 
 local function swapTip()
@@ -130,73 +103,114 @@ local function swapTip()
     return L["Ask your zone for a different layer. /lw guild asks only your guild."]
 end
 
-local function buildButtons()
-    local swapBtn = newButton(panel, L["Swap Layer"], 122, swapTip)
-    swapBtn:SetPoint("BOTTOMLEFT", 6, 4)
+local function centered(page, font, y)
+    local fs = newText(page, font, "CENTER")
+    fs:SetPoint("TOP", 0, y)
+    fs:SetWidth(W - 2 * PAD)
+    return fs
+end
+
+local function buildButtons(page)
+    local swapBtn = newButton(page, L["Swap Layer"], 230, swapTip, true)
+    swapBtn:SetPoint("TOP", 0, -138)
     swapBtn:SetScript("OnClick", function()
         NS.requestAction()
     end)
     panel._swapBtn = swapBtn
 
-    local guildBtn = newButton(panel, L["Guild"], 58, function()
-        return L["Ask only your guild in guild chat (/lw guild)."]
-    end)
-    guildBtn:SetPoint("LEFT", swapBtn, "RIGHT", 2, 0)
-    guildBtn:SetScript("OnClick", function()
-        NS.requestSwapGuild(nil)
-        refreshPanel()
-    end)
-    panel._guildBtn = guildBtn
-
-    local hostBtn = newButton(panel, L["Host: ON"], 84, function()
+    local third = (W - 2 * PAD - 8) / 3
+    local hostBtn = newButton(page, L["Host: ON"], third, function()
         return NS.hostPauseReason() or L["Toggle hosting swaps for other players (/lw host)"]
     end)
-    hostBtn:SetPoint("LEFT", guildBtn, "RIGHT", 2, 0)
+    hostBtn:SetPoint("TOP", 0, -172)
     hostBtn:SetScript("OnClick", function()
         NS.hostSetHosting(not NS.hostIsHosting())
         refreshPanel()
     end)
     panel._hostBtn = hostBtn
 
-    local kickBtn = newButton(panel, L["Kick"], 54, function()
+    local guildBtn = newButton(page, L["Ask Guild"], third, function()
+        return L["Ask only your guild in guild chat (/lw guild)."]
+    end)
+    guildBtn:SetPoint("RIGHT", hostBtn, "LEFT", -4, 0)
+    guildBtn:SetScript("OnClick", function()
+        NS.requestSwapGuild(nil)
+        refreshPanel()
+    end)
+    panel._guildBtn = guildBtn
+
+    local kickBtn = newButton(page, L["Kick"], third, function()
         return L["Remove guests LayerWeaver invited (/lw kick)"]
     end)
-    kickBtn:SetPoint("LEFT", hostBtn, "RIGHT", 2, 0)
+    kickBtn:SetPoint("LEFT", hostBtn, "RIGHT", 4, 0)
     kickBtn:SetScript("OnClick", function()
         NS.hostKick()
     end)
     panel._kickBtn = kickBtn
 end
 
-local function selectTab(id)
-    PanelTemplates_SetTab(panel, id)
-    panel._layers:SetShown(id == TAB_LAYERS)
-    panel._options:SetShown(id == TAB_OPTIONS)
+local function buildLayersPage()
+    local page = CreateFrame("Frame", nil, panel)
+    page:SetAllPoints()
+
+    panel._layerText = NS.newTitle(page)
+    panel._zoneText = centered(page, "GameFontHighlight", -70)
+    panel._hostText = centered(page, "GameFontHighlightSmall", -88)
+
+    local capBar = NS.newCapBar(page)
+    capBar:SetPoint("TOPLEFT", PAD, -104)
+    capBar:SetPoint("TOPRIGHT", -PAD, -104)
+    panel._capBar = capBar
+
+    buildButtons(page)
+
+    local notice = centered(page, "GameFontHighlightSmall", -197)
+    notice:SetHeight(28)
+    notice:SetJustifyV("MIDDLE")
+    notice:SetWordWrap(true)
+    panel._notice = notice
+
+    NS.newHeading(page, L["Known Layers"]):SetPoint("TOP", 0, -226)
+
+    local scroll, child = NS.newScroll(page)
+    scroll:SetPoint("TOPLEFT", PAD, -LIST_TOP)
+    scroll:SetPoint("BOTTOMRIGHT", -PAD, BOTTOM)
+    scroll:SetPanExtent(CARD_STEP) -- one notch moves one card
+    child:SetWidth(CARD_W)
+    page._child, page._cards = child, {}
+
+    local empty = centered(page, "GameFontDisable", -(LIST_TOP + 24))
+    empty:SetWordWrap(true)
+    setText(empty, L["No layers seen yet. Walk near some creatures."])
+    page._empty = empty
+    return page
+end
+
+local function selectTab(options)
+    panel._tabLayers:SetSelected(not options)
+    panel._tabOptions:SetSelected(options)
+    panel._layers:SetShown(not options)
+    panel._options:SetShown(options)
+    if options then setHeight(OPTIONS_H) end
     refreshPanel()
 end
 
-local function tabClick(self)
-    NS.playUI("IG_CHARACTER_INFO_TAB")
-    selectTab(self:GetID())
-end
-
 local function buildTabs()
-    for id, text in ipairs({ L["Layers"], L["Options"] }) do
-        local tab = CreateFrame("Button", "LayerWeaverPanelTab" .. id, panel, "PanelTabButtonTemplate")
-        tab:SetID(id)
-        tab:SetText(text)
-        tab:SetScript("OnClick", tabClick)
-        if id == 1 then tab:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 11, 2) end
-    end
-    PanelTemplates_SetNumTabs(panel, 2)
-    selectTab(TAB_LAYERS)
+    panel._tabLayers = NS.newSideTab(panel, NS.MEDIA .. "logo64", L["Layers"], function()
+        selectTab(false)
+    end)
+    panel._tabLayers:SetPoint("TOPLEFT", panel, "TOPRIGHT", 0, -34)
+    panel._tabOptions = NS.newSideTab(panel, "Interface\\Icons\\INV_Misc_Gear_01", L["Options"], function()
+        selectTab(true)
+    end)
+    panel._tabOptions:SetPoint("TOP", panel._tabLayers, "BOTTOM", 0, -6)
 end
 
 local function buildPanel()
-    panel = CreateFrame("Frame", "LayerWeaverPanel", UIParent, "ButtonFrameTemplate")
-    -- Hidden first, so the tabs size themselves on the first show.
+    panel = CreateFrame("Frame", "LayerWeaverPanel", UIParent, "PortraitFrameTemplate")
     panel:Hide()
-    panel:SetSize(W, H)
+    panel:SetWidth(W)
+    setHeight(LIST_TOP + CARDS_MIN * CARD_STEP + BOTTOM)
     panel:SetTitle("LayerWeaver")
     panel:SetPortraitToAsset(NS.MEDIA .. "logo64")
     -- The template's own close handler goes through the panel manager.
@@ -210,52 +224,26 @@ local function buildPanel()
     else
         panel:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
     end
+    pinTop()
     panel:SetMovable(true)
     panel:EnableMouse(true)
     panel:RegisterForDrag("LeftButton")
     panel:SetScript("OnDragStart", panel.StartMoving)
     panel:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
+        pinTop()
         savePanelPos()
     end)
     panel:SetClampedToScreen(true)
-    panel:SetClampRectInsets(0, 0, 0, -TABS_H)
+    panel:SetClampRectInsets(0, NS.SIDE_TAB_W, 0, 0) -- the tabs stay on the screen too
     panel:SetFrameStrata("HIGH")
     panel:SetToplevel(true)
     UISpecialFrames[#UISpecialFrames + 1] = "LayerWeaverPanel"
 
-    buildHeader()
-
-    local inset = panel.Inset
-    inset:ClearAllPoints()
-    inset:SetPoint("TOPLEFT", 4, -86)
-    inset:SetPoint("BOTTOMRIGHT", -6, 72)
-
-    -- Session counts and version, along the bottom of either tab.
-    local version = newText(inset, "GameFontDisableSmall", "RIGHT")
-    version:SetPoint("BOTTOMRIGHT", -10, 6)
-    setText(version, "v" .. NS.VERSION)
-    local stats = newText(inset, "GameFontDisableSmall", "LEFT")
-    stats:SetPoint("BOTTOMLEFT", 10, 6)
-    stats:SetPoint("RIGHT", version, "LEFT", -6, 0)
-    panel._stats = stats
-
-    panel._layers = buildLayersPage(inset)
-    panel._options = NS.buildOptions(inset)
-    for _, page in ipairs({ panel._layers, panel._options }) do
-        page:SetPoint("TOPLEFT", 0, 0)
-        page:SetPoint("BOTTOMRIGHT", 0, 20)
-    end
-
-    local notice = newText(panel, "GameFontHighlightSmall", "LEFT")
-    notice:SetPoint("TOPLEFT", inset, "BOTTOMLEFT", 8, -2)
-    notice:SetPoint("BOTTOMRIGHT", -14, 30)
-    notice:SetJustifyV("MIDDLE")
-    notice:SetWordWrap(true)
-    panel._notice = notice
-
-    buildButtons()
+    panel._layers = buildLayersPage()
+    panel._options = NS.buildOptions(panel)
     buildTabs()
+    selectTab(false)
 end
 
 -- The sorted list is kept until the layer set or zone changes, so a tick
@@ -276,80 +264,90 @@ local function displayLayers(zone)
     return listDisplay
 end
 
+local function refreshCard(card, entry, zone, cur)
+    local isHere = cur ~= nil and NS.layerSame(entry.id, cur)
+    local sameZone = entry.zone == zone
+    card._entry, card._isHere = entry, isHere
+    setText(card._letter, entry.letter or "?")
+    setColor(card._letter, isHere and COL.ok or COL.gold)
+    setText(card._zone, entry.zone or "?")
+    local tag = ""
+    if isHere then
+        tag = L["You are here"]
+    elseif not NS.FOREVER and entry.nwb then
+        tag = string.format(L["Layer %s"], entry.nwb)
+    elseif sameZone then
+        tag = NS.layerIsPrivate() and L["Click to swap"] or L["Click to ask"]
+    end
+    setText(card._tag, tag)
+    setColor(card._tag, isHere and COL.ok or COL.dim)
+    local look = isHere and "here" or sameZone and "swap" or "far"
+    if card._look ~= look then
+        card._look = look
+        card._mark:SetShown(isHere)
+        card._icon:SetShown(look == "swap")
+    end
+    if not card:IsShown() then card:Show() end
+end
+
 local function refreshLayerList()
     local page = panel._layers
     if not page:IsShown() then return end
-    local child, rows = page._child, page._rows
+    local child, cards = page._child, page._cards
     local zone = NS.playerZoneName()
     local list = displayLayers(zone)
     local cur = NS.layerCurrent()
+    local count = #list
 
-    for idx = 1, #list do
-        local entry = list[idx]
-        local row = getOrCreateRow(child, idx, rows)
-        local isHere = cur ~= nil and NS.layerSame(entry.id, cur)
-        row._entry, row._isHere = entry, isHere
-        setText(row._letter, entry.letter or "?")
-        setColor(row._letter, isHere and COL.ok or COL.gold)
-        setText(row._zone, entry.zone or "?")
-        if isHere then
-            setText(row._tag, L["Here"])
-        elseif not NS.FOREVER and entry.nwb then
-            setText(row._tag, string.format(L["Layer %s"], entry.nwb))
-        else
-            setText(row._tag, entry.zone == zone and L["swap"] or "")
-        end
-        setColor(row._tag, isHere and COL.ok or COL.dim)
-        if not row:IsShown() then row:Show() end
+    for idx = 1, count do
+        refreshCard(getOrCreateCard(child, idx, cards), list[idx], zone, cur)
     end
-    for idx = #list + 1, #rows do
-        rows[idx]:Hide()
+    for idx = count + 1, #cards do
+        if cards[idx]:IsShown() then cards[idx]:Hide() end
     end
 
-    local h = math.max(1, #list * ROW_H)
-    if child._h ~= h then
-        child._h = h
-        child:SetHeight(h)
+    if page._count ~= count then
+        page._count = count
+        child:SetHeight(math.max(1, count * CARD_STEP))
+        page._empty:SetShown(count == 0)
     end
-    page._empty:SetShown(#list == 0)
-    setText(page._hint, NS.layerIsPrivate() and L["Click a layer to swap"] or L["Click a layer to ask for it"])
+    setHeight(LIST_TOP + math.min(CARDS_MAX, math.max(CARDS_MIN, count)) * CARD_STEP + BOTTOM)
 end
 
 local function refreshHeader()
-    local text, state, isNew = NS.layerStatusText(L["Detecting..."])
-    setText(panel._layerText, text)
-    if state == "layer" or state == "nwb" then
-        setColor(panel._layerText, isNew and COL.ok or COL.gold)
-    else
-        setColor(panel._layerText, COL.dim)
+    local text, state = NS.layerStatusText(L["Detecting..."])
+    local known = state == "layer" or state == "nwb"
+    -- A dungeon's name is longer than a layer's.
+    local font = known and "GameFontNormalHuge" or "GameFontNormalLarge"
+    if panel._layerText._font ~= font then
+        panel._layerText._font = font
+        panel._layerText:SetFontObject(font)
+        panel._layerText._col = nil -- the font brings its own color
     end
+    setText(panel._layerText, text)
+    setColor(panel._layerText, known and COL.ok or COL.dim)
     setText(panel._zoneText, NS.playerZoneName() or "")
 
     local host, info = NS.hostState()
-    local label, col, sub, button = L["Hosting"], COL.ok, "", L["Host: ON"]
+    local label, col, button = L["Hosting"], COL.ok, L["Host: ON"]
     if host == "off" then
         label, col, button = L["Host OFF"], COL.dim, L["Host: OFF"]
     elseif host == "paused" then
-        label, col, sub, button = L["Paused"], COL.warn, info, L["Paused"]
+        label, col, button = L["Paused"], COL.warn, L["Paused"]
+        if info and info ~= "" then label = label .. ": " .. info end
     elseif host == "auto" then
-        label, sub = string.format(L["Host %s"], info), L["after your swap"]
+        label = string.format(L["Host %s"], info) .. ", " .. L["after your swap"]
     end
     setText(panel._hostText, label)
     setColor(panel._hostText, col)
-    setText(panel._hostSub, sub)
     setText(panel._hostBtn.Text, button)
 
     local left, resetIn = NS.capStatus()
-    if panel._capLeft ~= left then
-        panel._capLeft = left
-        local c = NS.themeCapColor(left)
-        panel._capBar:SetValue(left)
-        panel._capBar:SetStatusBarColor(c.r, c.g, c.b)
-    end
+    panel._capBar:SetLeft(left)
     if resetIn and left <= 0 then
-        setText(panel._capText, string.format(L["%d / %d left"], left, CAP_TOTAL) .. ". " .. string.format(L["Cap resets in %s"], NS.formatClock(resetIn)))
+        setText(panel._capBar.Text, string.format(L["Cap resets in %s"], NS.formatClock(resetIn)))
     else
-        setText(panel._capText, string.format(L["Zone swaps: %d / %d left"], left, CAP_TOTAL))
+        setText(panel._capBar.Text, string.format(L["Zone swaps: %d / %d left"], left, CAP_TOTAL))
     end
 end
 
@@ -365,7 +363,7 @@ local function noticeLine()
     return L["Ready. Press Swap Layer to switch."], COL.dim
 end
 
--- The button is narrow, so it keeps short labels for the shared roles.
+-- Short labels for the shared roles.
 local function swapLabel()
     local role = NS.requestRole()
     if role == "leave" then return L["Leave Group"] end
@@ -376,15 +374,16 @@ end
 
 refreshPanel = function()
     if not panel or not panel:IsShown() then return end
-    refreshHeader()
-    local text, col = noticeLine()
-    setText(panel._notice, text)
-    setColor(panel._notice, col)
-    setText(panel._swapBtn.Text, swapLabel())
-    local st = NS.hostStats()
-    setText(panel._stats, string.format(L["Req: %d  Askers: %d  Inv: %d  Joined: %d"], st.requests, st.askers, st.invites, st.joined))
-    NS.optionsRefresh()
-    refreshLayerList()
+    if panel._layers:IsShown() then
+        refreshHeader()
+        local text, col = noticeLine()
+        setText(panel._notice, text)
+        setColor(panel._notice, col)
+        setText(panel._swapBtn.Text, swapLabel())
+        refreshLayerList()
+    else
+        NS.optionsRefresh()
+    end
 end
 
 function NS.panelToggle()

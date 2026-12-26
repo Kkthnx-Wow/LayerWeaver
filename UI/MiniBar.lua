@@ -1,7 +1,8 @@
 -- LayerWeaver
 -- Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
 --
--- A small movable bar with the layer, one state line and the swap button.
+-- A small movable bar with the layer's letter, one state line, the zone swaps
+-- left and the swap button.
 -- Left-click opens the panel, right-click the menu, shift right-click hides it.
 
 local _, NS = ...
@@ -11,9 +12,9 @@ local COL = NS.themeColors
 local setText, setColor = NS.setText, NS.setColor
 
 local CLICK_GUARD = 0.35 -- ignore a second click right as the button swaps role
-local MIN_W, MIN_H = 170, 36
-local PAD_X, PAD_Y = 9, 7 -- text inset, clear of the tooltip border
-local ICON, ICON_INSET = 26, 6
+local MIN_W, HEIGHT = 178, 46
+local MARK_W = 34 -- the letter, or a two digit NWB number
+local PAD, ICON, ICON_INSET = 6, 28, 7
 local PULSE = 0.6 -- seconds for one fade of the asking icon
 
 local bar
@@ -60,11 +61,21 @@ local function stateFor(inGroup, asking, remaining)
 end
 NS.miniBarStateFor = stateFor -- exposed for the tests
 
--- Both lines are anchored on both sides, so the unbounded width is the one
+-- The line is anchored on both sides, so the unbounded width is the one
 -- that shows a clipped line.
 local function textWidth(fs)
     local width = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
     return type(width) == "number" and width or 0
+end
+
+-- Holds the bar by its top right corner. It grows to the left with a long
+-- line, so the swap button never moves from under the cursor.
+local function pinRight()
+    local right, top = bar:GetRight(), bar:GetTop()
+    local screenRight, screenTop = UIParent:GetRight(), UIParent:GetTop()
+    if not (right and top and screenRight and screenTop) then return end
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", right - screenRight, top - screenTop)
 end
 
 local function dragStart()
@@ -75,6 +86,7 @@ end
 local dragEnd
 local function dragStop()
     bar:StopMovingOrSizing()
+    pinRight()
     saveBarState()
     dragEnd = GetTime()
 end
@@ -153,35 +165,41 @@ local function buildBar()
         bar:SetPoint("TOP", UIParent, "TOP", 0, -110)
     end
 
-    local textRight = -(ICON + ICON_INSET + 5)
-    local layerFS = NS.newText(bar, "GameFontNormalSmall", "LEFT")
-    layerFS:SetPoint("TOPLEFT", PAD_X, -PAD_Y)
-    layerFS:SetPoint("RIGHT", textRight, 0)
-    bar._layerFS = layerFS
-    local subFS = NS.newText(bar, "GameFontHighlightSmall", "LEFT")
-    subFS:SetPoint("BOTTOMLEFT", PAD_X, PAD_Y)
-    subFS:SetPoint("RIGHT", textRight, 0)
-    bar._subFS = subFS
-
-    -- The height comes from the font, so a larger text size grows the bar.
-    layerFS:SetText("Ag")
-    local lineH = math.ceil(layerFS:GetStringHeight() or 0)
-    bar:SetSize(MIN_W, math.max(MIN_H, 2 * lineH + 2 * PAD_Y + 2))
+    bar:SetSize(MIN_W, HEIGHT)
+    pinRight()
+    local mark = NS.newText(bar, "GameFontNormalHuge", "CENTER")
+    mark:SetPoint("LEFT", PAD, 0)
+    mark:SetWidth(MARK_W)
+    bar._mark = mark
+    local line = NS.newText(bar, "GameFontHighlightSmall", "LEFT")
+    line:SetPoint("TOPLEFT", PAD + MARK_W + 4, -8)
+    line:SetPoint("RIGHT", -(ICON + ICON_INSET + 4), 0)
+    bar._line = line
+    local cap = NS.newCapBar(bar)
+    cap:SetPoint("BOTTOMLEFT", PAD + MARK_W, 0)
+    cap:SetPoint("BOTTOMRIGHT", -(ICON + ICON_INSET + 2), 0)
+    bar._cap = cap
 
     bar._actBtn = buildSwapButton()
     bar:SetScript("OnDragStart", dragStart)
     bar:SetScript("OnDragStop", dragStop)
     bar:SetScript("OnClick", barClick)
+    bar:SetScript("OnEnter", function(self)
+        NS.showTip(self, "ANCHOR_BOTTOM", (NS.layerStatusText(L["Detecting..."])), L["Left-click: Toggle panel"] .. "\n" .. L["Right-click: Quick menu"])
+    end)
+    bar:SetScript("OnLeave", NS.hideTip)
     bar:Hide()
     return bar
 end
 
--- What matters most right now, in words, and its color.
-local function stateLine()
+-- What matters most right now, in words, and its color. layerText stands in
+-- while there is no letter to show.
+local function stateLine(layerText)
     local leaveIn = NS.requestLeaveCountdown()
     if leaveIn then return string.format(L["Leave %ds"], leaveIn), COL.ok end
     local short = NS.requestShortNotice()
     if short then return short, COL.warn end
+    if layerText then return layerText, COL.text end
     local host, info = NS.hostState()
     if host == "off" then return L["Host OFF"], COL.dim end
     if host == "paused" then return L["Paused"], COL.warn end
@@ -192,14 +210,16 @@ end
 function NS.miniBarRefresh()
     if not bar or not bar:IsShown() then return end
 
-    local layerText = NS.layerStatusText(L["Detecting..."])
+    local layerText, _, _, mark = NS.layerStatusText(L["Detecting..."])
     local remaining = NS.capStatus()
-    local lead, col = stateLine()
-    local subText = string.format("%s (%d/%d)", lead, remaining, NS.CAP_TOTAL)
-    local resized = bar._layerFS._text ~= layerText or bar._subFS._text ~= subText
-    setText(bar._layerFS, layerText)
-    setText(bar._subFS, subText)
-    setColor(bar._subFS, col)
+    setText(bar._mark, mark or "?")
+    setColor(bar._mark, mark and COL.ok or COL.dim)
+    local text, col = stateLine(not mark and layerText or nil)
+    local resized = bar._line._text ~= text
+    setText(bar._line, text)
+    setColor(bar._line, col)
+    bar._cap:SetLeft(remaining)
+    setText(bar._cap.Text, string.format("%d / %d", remaining, NS.CAP_TOTAL))
 
     -- Redraw only on a change. The click guard follows the role, not the state.
     local btn = bar._actBtn
@@ -213,8 +233,7 @@ function NS.miniBarRefresh()
     if btn._state ~= state then applyState(btn, state) end
 
     if not resized then return end
-    local width = math.max(textWidth(bar._layerFS), textWidth(bar._subFS))
-    bar:SetWidth(math.max(MIN_W, math.ceil(width) + PAD_X + ICON + ICON_INSET + 6))
+    bar:SetWidth(math.max(MIN_W, math.ceil(textWidth(bar._line)) + PAD + MARK_W + ICON + ICON_INSET + 12))
 end
 
 function NS.miniBarShown()

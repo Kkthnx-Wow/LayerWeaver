@@ -6,8 +6,12 @@
 
 local _, NS = ...
 
+NS.SIDE_TAB_W = 55
+
 local BUTTON_H = 22 -- the height UIPanelButtonTemplate is drawn for
+local BIG_BUTTON_H = 30
 local CHECK_SIZE = 24
+local FILL_SHADE = 0.6 -- keeps white text readable on a filled bar
 local BAR_TEXTURE = "Interface\\TargetingFrame\\UI-StatusBar"
 
 function NS.newText(parent, fontObject, justify)
@@ -18,19 +22,21 @@ function NS.newText(parent, fontObject, justify)
 end
 
 -- SetText lays out even identical text again, so only a change is assigned.
-function NS.setText(fs, text)
+local function setText(fs, text)
     if fs._text ~= text then
         fs._text = text
         fs:SetText(text)
     end
 end
+NS.setText = setText
 
-function NS.setColor(fs, col)
+local function setColor(fs, col)
     if fs._col ~= col then
         fs._col = col
         fs:SetTextColor(col.r, col.g, col.b)
     end
 end
+NS.setColor = setColor
 
 -- kit is a SOUNDKIT name. An older client may lack one.
 function NS.playUI(kit)
@@ -48,16 +54,19 @@ local function addTip(frame, anchor, tipFn)
     frame:HookScript("OnLeave", NS.hideTip)
 end
 
-function NS.newButton(parent, text, width, tipFn)
+-- big is for the one action a window is about.
+function NS.newButton(parent, text, width, tipFn, big)
     local btn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    btn:SetSize(width, BUTTON_H)
-    btn:SetNormalFontObject("GameFontNormalSmall")
-    btn:SetHighlightFontObject("GameFontHighlightSmall")
-    btn:SetDisabledFontObject("GameFontDisableSmall")
+    btn:SetSize(width, big and BIG_BUTTON_H or BUTTON_H)
+    if not big then
+        btn:SetNormalFontObject("GameFontNormalSmall")
+        btn:SetHighlightFontObject("GameFontHighlightSmall")
+        btn:SetDisabledFontObject("GameFontDisableSmall")
+    end
     -- A long translation is cut inside the button and never runs over its edge.
     btn.Text:SetWidth(width - 12)
     btn.Text:SetWordWrap(false)
-    NS.setText(btn.Text, text)
+    setText(btn.Text, text)
     if tipFn then addTip(btn, "ANCHOR_TOP", tipFn) end
     return btn
 end
@@ -68,7 +77,7 @@ function NS.newCheck(parent, text, get, set, tip)
     box:SetSize(CHECK_SIZE, CHECK_SIZE)
     box.Text:SetFontObject("GameFontHighlightSmall")
     box.Text:SetWordWrap(false)
-    NS.setText(box.Text, text)
+    setText(box.Text, text)
 
     function box:Refresh()
         local on = get() and true or false
@@ -111,8 +120,133 @@ function NS.newScroll(parent)
     return scroll, child
 end
 
-function NS.newStatusBar(parent)
-    local bar = CreateFrame("StatusBar", nil, parent)
-    bar:SetStatusBarTexture(BAR_TEXTURE)
+-- Puts the first art this client has on a texture. Forever's own art comes
+-- first in every list, then what Classic and TBC ship. Returns whether any was
+-- found.
+local function setArt(tex, ...)
+    if not (C_Texture and C_Texture.GetAtlasInfo) then return false end
+    for i = 1, select("#", ...) do
+        local atlas = select(i, ...)
+        if C_Texture.GetAtlasInfo(atlas) then
+            tex:SetAtlas(atlas)
+            return true
+        end
+    end
+    return false
+end
+NS.setArt = setArt
+
+-- The large name at the top of a page, over a glowing line.
+function NS.newTitle(parent)
+    local line = parent:CreateTexture(nil, "BORDER")
+    line:SetPoint("BOTTOM", parent, "TOP", 0, -64)
+    if setArt(line, "UI-Character-Info-Honor-LevelBG") then
+        line:SetSize(310, 55)
+    else
+        setArt(line, "ChallengeMode-RankLineDivider")
+        line:SetSize(260, 9)
+    end
+    local title = NS.newText(parent, "GameFontNormalHuge", "CENTER")
+    title:SetPoint("CENTER", parent, "TOP", 0, -45)
+    title:SetWidth(212) -- clear of the portrait
+    return title
+end
+
+-- A section heading in the frame of the character window's stat groups.
+function NS.newHeading(parent, text)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(204, 34)
+    local art = f:CreateTexture(nil, "BACKGROUND")
+    art:SetAllPoints()
+    setArt(art, "UI-Character-Info-Title")
+    local fs = NS.newText(f, "GameFontHighlight", "CENTER")
+    fs:SetPoint("CENTER", 0, 1)
+    fs:SetWidth(176)
+    setText(fs, text)
+    return f
+end
+
+-- A tab on the window's right edge. The art is wider than it looks, with
+-- empty space on its right, so the icon sits left of the middle.
+function NS.newSideTab(parent, icon, name, onClick)
+    local tab = CreateFrame("Button", nil, parent)
+    tab:SetSize(NS.SIDE_TAB_W, 55)
+    local bg = tab:CreateTexture(nil, "BACKGROUND")
+    bg:SetPoint("CENTER")
+    bg:SetSize(NS.SIDE_TAB_W, 60)
+    setArt(bg, "common-sidetab", "QuestLog-tab-side")
+    local art = tab:CreateTexture(nil, "ARTWORK")
+    art:SetPoint("CENTER", -4, 0)
+    art:SetSize(34, 34)
+    art:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    art:SetTexture(icon)
+    local selected = tab:CreateTexture(nil, "OVERLAY")
+    selected:SetAllPoints(bg)
+    setArt(selected, "common-sidetab-selected", "QuestLog-Tab-side-Glow-Select")
+    local hover = tab:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints(bg)
+    setArt(hover, "common-sidetab-hover", "QuestLog-Tab-side-Glow-hover")
+
+    function tab:SetSelected(on)
+        selected:SetShown(on)
+        self.selected = on
+    end
+    tab:SetScript("OnClick", function()
+        NS.playUI("IG_CHARACTER_INFO_TAB")
+        onClick()
+    end)
+    addTip(tab, "ANCHOR_RIGHT", function()
+        return name
+    end)
+    return tab
+end
+
+-- The zone swaps left, drawn like a reputation bar with its text on top.
+-- Forever has that bar as a template. The other clients get the classic
+-- status bar in an inset frame of the same size.
+function NS.newCapBar(parent)
+    local total = NS.CAP_TOTAL
+    if NS.FOREVER and type(ColoredProgressBarMixin) == "table" then
+        local bar = CreateFrame("Frame", nil, parent, "ColoredProgressBarTemplate")
+        bar.Text:SetFontObject("GameFontHighlightSmall")
+        function bar:SetLeft(left)
+            if self.left == left then return end
+            self.left = left
+            setColor(self.Text, left > 0 and NS.themeColors.text or NS.themeColors.danger)
+            local kind, col = ColoredProgressBarMixin.ColorType, NS.themeCapColor(left)
+            local green = col == NS.themeColors.ok
+            self:SetFillTextureByColorType(green and kind.Green or kind.White)
+            local r, g, b = 1, 1, 1
+            if not green then
+                r, g, b = col.r * FILL_SHADE, col.g * FILL_SHADE, col.b * FILL_SHADE
+            end
+            self.Fill:SetVertexColor(r, g, b)
+            self:SetFillPercent(left / total)
+        end
+        return bar
+    end
+
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetHeight(29)
+    local box = CreateFrame("Frame", nil, bar, "InsetFrameTemplate")
+    box:SetPoint("LEFT")
+    box:SetPoint("RIGHT")
+    box:SetHeight(20)
+    local fill = CreateFrame("StatusBar", nil, box)
+    fill:SetPoint("TOPLEFT", 3, -3)
+    fill:SetPoint("BOTTOMRIGHT", -3, 3)
+    fill:SetStatusBarTexture(BAR_TEXTURE)
+    fill:SetMinMaxValues(0, total)
+    bar.Text = NS.newText(fill, "GameFontHighlightSmall", "CENTER")
+    bar.Text:SetPoint("LEFT")
+    bar.Text:SetPoint("RIGHT")
+    function bar:SetLeft(left)
+        if self.left == left then return end
+        self.left = left
+        setColor(self.Text, left > 0 and NS.themeColors.text or NS.themeColors.danger)
+        local col = NS.themeCapColor(left)
+        fill:SetStatusBarColor(col.r * FILL_SHADE, col.g * FILL_SHADE, col.b * FILL_SHADE)
+        fill:SetValue(left)
+    end
     return bar
 end
