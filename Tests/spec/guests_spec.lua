@@ -231,3 +231,73 @@ describe("host loot", function()
         end)
     end)
 end)
+
+describe("camp and sleeping bag pause", function()
+    local CAMP, BAG = 1229739, 429959
+
+    -- auras maps a spell id to its aura, to "error" or to a secret marker.
+    local function camp(auras, fn)
+        world(function(NS, w)
+            NS.FOREVER = true
+            local saved = _G.C_UnitAuras
+            local calls = { index = 0, byId = 0 }
+            _G.C_UnitAuras = {
+                GetAuraDataByIndex = function(_, i)
+                    calls.index = calls.index + 1
+                    if i <= 20 then return { spellId = i } end
+                end,
+                GetPlayerAuraBySpellID = function(id)
+                    calls.byId = calls.byId + 1
+                    local a = auras[id]
+                    if a == "error" then error("aura is secret") end
+                    return a
+                end,
+            }
+            local ok, err = pcall(fn, NS, w, calls)
+            _G.C_UnitAuras = saved
+            base.setSecret(nil)
+            assert(ok, err)
+        end)
+    end
+
+    it("asks for the two auras by id and never walks the buff list", function()
+        camp({}, function(NS, _, calls)
+            assert.is_true((NS.hostCanInvite()))
+            assert.are.equal(0, calls.index)
+            assert.are.equal(2, calls.byId)
+        end)
+    end)
+
+    it("pauses at a campfire", function()
+        camp({ [CAMP] = { spellId = CAMP } }, function(NS)
+            local ok, why = NS.hostCanInvite()
+            assert.is_false(ok)
+            assert.are.equal("at a camp", why)
+        end)
+    end)
+
+    it("pauses in a sleeping bag until it is full or the wait is over", function()
+        camp({ [BAG] = { spellId = BAG, applications = 1, duration = 7200, expirationTime = 1000 + 7200 - 10 } }, function(NS)
+            local ok, why = NS.hostCanInvite()
+            assert.is_false(ok)
+            assert.are.equal("in sleeping bag", why)
+        end)
+        camp({ [BAG] = { spellId = BAG, applications = 3, duration = 7200, expirationTime = 8190 } }, function(NS)
+            assert.is_true((NS.hostCanInvite()))
+        end)
+        camp({ [BAG] = { spellId = BAG, applications = 1, duration = 7200, expirationTime = 1000 + 7200 - 300 } }, function(NS)
+            assert.is_true((NS.hostCanInvite()))
+        end)
+    end)
+
+    it("keeps hosting when an aura cannot be read", function()
+        camp({ [CAMP] = "error", [BAG] = "error" }, function(NS)
+            assert.is_true((NS.hostCanInvite()))
+        end)
+        local hidden = { spellId = CAMP }
+        camp({ [CAMP] = hidden }, function(NS)
+            base.setSecret(hidden)
+            assert.is_true((NS.hostCanInvite()))
+        end)
+    end)
+end)

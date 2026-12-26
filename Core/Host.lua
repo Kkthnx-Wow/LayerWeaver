@@ -33,6 +33,7 @@ local CFG = {
     SAME_GAP = 10, -- seconds between "same layer" replies to one asker
     NOTE_FRESH = 15, -- seconds an asker's notes describe their ask
     REST_MARGIN = 0.3,
+    CAMP_AURA = 1229739, -- Welcoming Campfire
     BAG_AURA = 429959, -- Well-Rested (Cozy Sleeping Bag)
     BAG_FULL = 3,
     BAG_PAUSE = 240,
@@ -51,8 +52,6 @@ local CFG = {
     NOTE_KEEP = 900,
     HEARD_KEEP = 900, -- raw name kept for a direct reply to a heard host
 }
-
-local CAMP_AURAS = { [1229739] = true } -- Welcoming Campfire
 
 -- A guest who joins while one of these is on us rests for REST_FOR.
 local SHORT_CC_AURAS = {}
@@ -191,41 +190,44 @@ local function queuePaused()
     return nil
 end
 
-local function campAuraScan()
-    if not NS.FOREVER or type(C_UnitAuras) ~= "table" or type(C_UnitAuras.GetAuraDataByIndex) ~= "function" then return nil end
-    local bag, bagOn
-    for i = 1, 40 do
-        local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
-        if not ok or isSecret(a) or type(a) ~= "table" then break end
-        local id = a.spellId
-        if not isSecret(id) and CAMP_AURAS[id] then return id end
-        if not isSecret(id) and id == CFG.BAG_AURA then
-            bagOn = true
-            local n = not isSecret(a.applications) and a.applications or nil
-            if type(n) ~= "number" or n < CFG.BAG_FULL then
-                local now = GetTime()
-                local dur, exp = a.duration, a.expirationTime
-                local since
-                if not isSecret(dur) and not isSecret(exp) and type(dur) == "number" and type(exp) == "number" and dur > 0 and exp > 0 then
-                    since = exp - dur
-                else
-                    if bagSeen == nil or bagStacks ~= n then
-                        bagSeen, bagStacks = now, n
-                    end
-                    since = bagSeen
-                end
-                if now - since < CFG.BAG_PAUSE then bag = id end
-            end
-        end
-    end
-    if not bagOn then
-        bagSeen, bagStacks = nil, nil
-    end
-    return bag
+-- One of our own auras by spell id, or nil when it is absent or unreadable.
+local function ownAura(id)
+    local ok, a = pcall(C_UnitAuras.GetPlayerAuraBySpellID, id)
+    if ok and not isSecret(a) and type(a) == "table" then return a end
+    return nil
 end
 
--- The camp scan reads up to 40 aura slots and runs on every pause check, so
--- it is cached for a second.
+-- True while the bag still fills. Its age comes from the aura, or from when
+-- this stack count was first seen if the client hides the times.
+local function bagFilling(a)
+    local n = not isSecret(a.applications) and a.applications or nil
+    if type(n) == "number" and n >= CFG.BAG_FULL then return false end
+    local now = GetTime()
+    local dur, exp = a.duration, a.expirationTime
+    local since
+    if not isSecret(dur) and not isSecret(exp) and type(dur) == "number" and type(exp) == "number" and dur > 0 and exp > 0 then
+        since = exp - dur
+    else
+        if bagSeen == nil or bagStacks ~= n then
+            bagSeen, bagStacks = now, n
+        end
+        since = bagSeen
+    end
+    return now - since < CFG.BAG_PAUSE
+end
+
+local function campAuraScan()
+    if not NS.FOREVER or type(C_UnitAuras) ~= "table" or type(C_UnitAuras.GetPlayerAuraBySpellID) ~= "function" then return nil end
+    if ownAura(CFG.CAMP_AURA) then return CFG.CAMP_AURA end
+    local bag = ownAura(CFG.BAG_AURA)
+    if not bag then
+        bagSeen, bagStacks = nil, nil
+        return nil
+    end
+    return bagFilling(bag) and CFG.BAG_AURA or nil
+end
+
+-- Every view asks for the pause state, so the answer is kept for a second.
 local campCache, campAt = nil, -100
 local function campAura()
     local now = GetTime()
