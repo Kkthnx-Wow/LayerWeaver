@@ -68,6 +68,9 @@ local function world(globals, fn)
             requestRoleText = function(r)
                 return r
             end,
+            requestBlockedText = function()
+                return w.blocked
+            end,
             requestAction = call("action"),
             requestSwap = call("swap"),
             requestSwapGuild = call("guild"),
@@ -135,7 +138,7 @@ describe("main window", function()
             local cases = {
                 { "on", nil, "Hosting", "Host: ON" },
                 { "off", nil, "Host OFF", "Host: OFF" },
-                { "paused", "in combat", "Paused: in combat", "Paused" },
+                { "paused", "in combat", "Paused: in combat", "Host: ON" },
                 { "auto", "4:00", "Host 4:00, after your swap", "Host: ON" },
             }
             for _, c in ipairs(cases) do
@@ -269,6 +272,47 @@ describe("main window", function()
         end)
     end)
 
+    it("never leaves a host group through a card, and skips other zones", function()
+        world(nil, function(NS, w)
+            w.layers = { layer(1), layer(2, "Elwynn") }
+            local cards = w.open()._layers._cards
+            for _, role in ipairs({ "leave", "joining" }) do
+                w.role = role
+                UI.click(cards[1])
+                assert.are.equal(0, #w.calls, role)
+            end
+            w.role = "swap"
+            assert.is_true(cards[1]._mouse)
+            assert.is_false(cards[2]._mouse)
+        end)
+    end)
+
+    it("says why a swap cannot work before calling it ready", function()
+        world(nil, function(NS, w)
+            local p = w.open()
+            local function line()
+                NS.onTickRefresh()
+                return p._notice:GetText()
+            end
+            assert.are.equal("Ready. Press Swap Layer to switch.", line())
+            w.blocked = "Instances have no layers."
+            assert.are.equal("Instances have no layers.", line())
+            w.role = "leave"
+            assert.are.equal("Leave the host group you joined.", line())
+            w.notice = "Asked in General..."
+            assert.are.equal("Asked in General...", line())
+        end)
+    end)
+
+    it("shows every option without scrolling", function()
+        world(nil, function(_, w)
+            local p = w.open()
+            UI.click(p._tabOptions)
+            local child = p._options.controls[1]:GetParent()
+            assert.is_true(p:GetHeight() - 74 - 28 >= child:GetHeight())
+        end)
+    end)
+
     it("asks for the clicked layer, or any layer on a private build", function()
         world(nil, function(NS, w)
             w.layers, w.current = { layer(1), layer(2) }, "id1"
@@ -360,6 +404,7 @@ describe("options tab", function()
     local ORDER = {
         { "tooltipLayer", true },
         { "quietChat", true },
+        { "autoAccept", true },
         { "autoLeave", true },
         { "autoLeaveDelay" },
         { "guildLast", true },

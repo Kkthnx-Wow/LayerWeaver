@@ -42,7 +42,9 @@ local STATE_ART = {
 -- The refresh calls this only when the state changes.
 local function applyState(btn, state)
     local s = STATE_ART[state] or STATE_ART.swap
-    btn._icon:SetTexture(s.texture and (NS.MEDIA .. s.texture) or NS.swapIcon())
+    local texture = s.texture and (NS.MEDIA .. s.texture) or NS.swapIcon()
+    btn._icon:SetTexture(texture)
+    btn._glow:SetTexture(texture)
     -- Grey first, or the colors of the icon would swallow the tint.
     btn._icon:SetDesaturated(s.grey == true)
     btn._icon:SetVertexColor(s.tint.r, s.tint.g, s.tint.b)
@@ -122,12 +124,23 @@ local function buildSwapButton()
     btn:SetPoint("RIGHT", -ICON_INSET, 0)
     btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     btn:RegisterForDrag("LeftButton")
-    btn:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-    btn:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
 
     local icon = btn:CreateTexture(nil, "ARTWORK")
-    icon:SetAllPoints()
+    icon:SetSize(ICON, ICON)
+    icon:SetPoint("CENTER")
     btn._icon = icon
+    -- The icon itself lights up, since a square glow would frame it.
+    local glow = btn:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetAllPoints(icon)
+    glow:SetBlendMode("ADD")
+    glow:SetAlpha(0.35)
+    btn._glow = glow
+    btn:SetScript("OnMouseDown", function()
+        icon:SetPoint("CENTER", 1, -1)
+    end)
+    btn:SetScript("OnMouseUp", function()
+        icon:SetPoint("CENTER", 0, 0)
+    end)
 
     local pulse = icon:CreateAnimationGroup()
     pulse:SetLooping("BOUNCE")
@@ -213,11 +226,12 @@ function NS.miniBarRefresh()
     if not bar or not bar:IsShown() then return end
 
     local layerText, _, _, mark = NS.layerStatusText(L["Detecting..."])
-    local remaining = NS.capStatus()
+    local remaining, resetIn = NS.capStatus()
     setText(bar._mark, mark or "?")
     setColor(bar._mark, mark and COL.ok or COL.dim)
     local text, col = stateLine(not mark and layerText or nil)
     local capText = string.format(L["%d / %d left"], remaining, NS.CAP_TOTAL)
+    if remaining <= 0 and resetIn then capText = string.format(L["Resets in %d min."], math.ceil(resetIn / 60)) end
     local resized = bar._line._text ~= text or bar._cap._text ~= capText
     setText(bar._line, text)
     setColor(bar._line, col)

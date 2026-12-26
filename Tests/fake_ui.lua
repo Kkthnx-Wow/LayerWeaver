@@ -139,6 +139,9 @@ end
 function Frame:SetMinMaxValues(lo, hi)
     self._min, self._max = lo, hi
 end
+function Frame:EnableMouse(on)
+    self._mouse = on
+end
 function Frame:SetTexture(path)
     write(self)._texture = path
 end

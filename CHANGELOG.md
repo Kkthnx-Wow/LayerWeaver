@@ -54,9 +54,12 @@
   type at the top, with one big swap button and a card for each known layer that
   says when you last saw it. The window is only as tall as its cards need.
 - New painted logo and options, swap and leave icons that fade into the window
-  behind them. The swap icon is an orc for
-  the Horde and a human for the Alliance.
+  behind them. The swap icon is an orc for the Horde and a human for the Alliance.
 - Known Layers starts with the layer you are on, then the ones seen last.
+- The line under the buttons says why a swap cannot work right now, such as in an
+  instance or with no zone swaps left, instead of "Ready".
+- Clicking a layer while in a host's group no longer leaves that group.
+- Auto Accept is in Options too, and Options shows every row without scrolling.
 - Layers and Options are tabs on the panel's right edge, and the zone swaps left
   are drawn like a reputation bar.
 - Hosting says in words whether it is on, paused and why.

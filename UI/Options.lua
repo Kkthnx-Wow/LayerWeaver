@@ -151,6 +151,7 @@ function NS.buildOptions(parent)
     flag("quietChat", true, L["Hide swap spam in chat"], L["Hide the invite, join, leave and loot lines that layer swaps cause. Friends and guild are never hidden."])
 
     header(L["When You Swap"])
+    flag("autoAccept", true, L["Auto Accept"], L["Accept a host's invite for you while you are asking for a layer."])
     flag("autoLeave", true, L["Auto-leave host group"], L["Leave a LayerWeaver host group once the swap is done. The wait is set below."])
     step("autoLeaveDelay", L["Leave after:"], delayText, function()
         NS.autoLeaveDelayNext()
@@ -195,6 +196,7 @@ function NS.buildOptions(parent)
     end
 
     child:SetHeight(y + 4)
+    page.tall = y + 4 + 74 + 28 -- the window height that shows every row
     page.controls = controls
     return page
 end

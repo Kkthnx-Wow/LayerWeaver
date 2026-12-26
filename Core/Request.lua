@@ -366,25 +366,28 @@ local function seenNote(more)
     return "lw:seen " .. table.concat(more, " ")
 end
 
--- Shared by every ask route: a state in which no swap can happen.
+-- A state in which no swap can happen: why, how long to say it, and its mark.
+local function blockReason()
+    if NS.isDeadOrGhost() then return L["You cannot swap while dead or a ghost."], 15, L["Dead"] end
+    if NS.inCombat() then return L["Finish combat before swapping layers."], 12, L["Combat"] end
+    if NS.inFlight() then return L["Cannot read or swap layer while on a flight path."], 15, L["In flight"] end
+    if NS.inInstance() then return L["Instances have no layers."], 15, L["Instance"] end
+end
+
+-- Shared by every ask route.
 local function swapBlocked()
-    if NS.isDeadOrGhost() then
-        NS.requestSetNotice(L["You cannot swap while dead or a ghost."], 15, L["Dead"])
-        return true
-    end
-    if NS.inCombat() then
-        NS.requestSetNotice(L["Finish combat before swapping layers."], 12, L["Combat"])
-        return true
-    end
-    if NS.inFlight() then
-        NS.requestSetNotice(L["Cannot read or swap layer while on a flight path."], 15, L["In flight"])
-        return true
-    end
-    if NS.inInstance() then
-        NS.requestSetNotice(L["Instances have no layers."], 15, L["Instance"])
-        return true
-    end
-    return false
+    local text, secs, short = blockReason()
+    if not text then return false end
+    NS.requestSetNotice(text, secs, short)
+    return true
+end
+
+-- Why a click on Swap Layer would be refused right now, or nil.
+function NS.requestBlockedText()
+    local text = blockReason()
+    if text then return text end
+    if IsInGroup() and not swapGroup then return L["Leave your current group before swapping layers."] end
+    if NS.capAtLimit() then return L["Layer cap reached for this zone."] end
 end
 
 local function capBlocked()
