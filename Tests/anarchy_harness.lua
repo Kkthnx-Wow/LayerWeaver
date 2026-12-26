@@ -393,6 +393,7 @@ loadFile("Core/Compat.lua")
 loadFile("Core/Host.lua")
 loadFile("Core/Request.lua")
 loadFile("Core/Anarchy.lua")
+loadFile("Core/AskMatch.lua")
 loadFile("Core/Events.lua")
 
 -- Fixed layer and zone for the wire tests. Detection checks use the real one.

@@ -13,7 +13,7 @@
 --              answers HA, then HP.
 --   AutoLayer  "layer..." channels.  An ask is "inv layer" with its
 --              "<ALZxxxx>" zone code, and the invite is the whole answer.
---              Events.stripHeader decodes that code. This file joins the
+--              AskMatch.stripHeader decodes that code. This file joins the
 --              channels so their users can find the host.
 --
 -- Every ask goes through Host.hostOnRequest, so one set of checks decides

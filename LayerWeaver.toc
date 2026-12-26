@@ -37,6 +37,7 @@ Core\Compat.lua
 Core\Host.lua
 Core\Request.lua
 Core\Anarchy.lua
+Core\AskMatch.lua
 Core\Events.lua
 
 # UI (the slash router only calls NS entry points, so it loads after the panel)
