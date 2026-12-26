@@ -50,6 +50,7 @@ UI\Notices.lua
 UI\Options.lua
 UI\Panel.lua
 UI\Slash.lua
+UI\Menu.lua
 UI\MiniBar.lua
 UI\Minimap.lua
 

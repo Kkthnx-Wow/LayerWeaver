@@ -62,22 +62,22 @@ end
 local function buildHeader()
     local layerText = newText(panel, "GameFontNormalLarge", "LEFT")
     layerText:SetPoint("TOPLEFT", 62, -27)
-    layerText:SetWidth(162)
+    layerText:SetWidth(138)
     panel._layerText = layerText
 
     local zoneText = newText(panel, "GameFontHighlightSmall", "LEFT")
     zoneText:SetPoint("TOPLEFT", layerText, "BOTTOMLEFT", 0, -2)
-    zoneText:SetWidth(162)
+    zoneText:SetWidth(138)
     panel._zoneText = zoneText
 
     local hostText = newText(panel, "GameFontNormal", "RIGHT")
     hostText:SetPoint("TOPRIGHT", -12, -29)
-    hostText:SetWidth(98)
+    hostText:SetWidth(122)
     panel._hostText = hostText
 
     local hostSub = newText(panel, "GameFontHighlightSmall", "RIGHT")
     hostSub:SetPoint("TOPRIGHT", hostText, "BOTTOMRIGHT", 0, -4)
-    hostSub:SetWidth(98)
+    hostSub:SetWidth(122)
     panel._hostSub = hostSub
 
     local capBox = CreateFrame("Frame", nil, panel, "InsetFrameTemplate")

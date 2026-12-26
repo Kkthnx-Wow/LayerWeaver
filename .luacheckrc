@@ -82,6 +82,7 @@ read_globals = {
     "LeaveChannelByName",
     "LeaveParty",
     "LibStub",
+    "MenuUtil",
     "MuteSoundFile",
     "NUM_LE_LFG_CATEGORYS",
     "NWB_CurrentLayer", -- external LayerAnarchy / NWB bridge

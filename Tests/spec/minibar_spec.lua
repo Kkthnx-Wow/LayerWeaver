@@ -1,197 +1,170 @@
 -- LayerWeaver
 -- Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
+--
+-- The mini bar's states, clicks and saved place, on fake frames.
 
-local NS = require("Tests.wow_mock")
+local base = require("Tests.wow_mock")
+local UI = require("Tests.fake_ui")
 
--- Applying a look is data plus a few frame methods, so a fake button drives it.
--- Theme supplies the palette the button state reads.
-assert(loadfile("UI/Theme.lua"))("MiniBar", NS)
-local chunk = assert(loadfile("UI/MiniBar.lua"))
-chunk("MiniBar", NS)
-
-local function fakeButton()
-    local calls = { pulse = "unset", aura = nil, texture = nil, tint = nil }
-    return {
-        _icon = {
-            SetTexture = function(_, path)
-                calls.texture = path
-            end,
-            SetVertexColor = function(_, r, g, b, a)
-                calls.tint = { r, g, b, a }
-            end,
-            SetScale = function() end,
-            SetAlpha = function() end,
-            SetRotation = function(_, rotation)
-                calls.rotation = rotation
-            end,
-            Show = function() end,
-        },
-        _aura = {
-            SetScale = function() end,
-            SetAlpha = function() end,
-            Show = function()
-                calls.aura = true
-            end,
-            Hide = function()
-                calls.aura = false
-            end,
-        },
-        SetScript = function(_, script, fn)
-            if script == "OnUpdate" then calls.pulse = fn end
+local function world(db, fn)
+    local w = { now = 1000, role = "swap", host = "on", left = 5, layer = "Layer A", calls = {} }
+    UI.with({
+        LayerWeaverDB = db or {},
+        GetTime = function()
+            return w.now
         end,
-        _backing = {
-            SetBackdropColor = function(_, r, g, b, a)
-                calls.bg = { r, g, b, a }
+        IsShiftKeyDown = function()
+            return w.shift == true
+        end,
+    }, function()
+        local function call(name)
+            return function()
+                w.calls[#w.calls + 1] = name
+            end
+        end
+        local NS = setmetatable({
+            showTip = function() end,
+            hideTip = function() end,
+            layerStatusText = function()
+                return w.layer
             end,
-            SetBackdropBorderColor = function(_, r, g, b, a)
-                calls.edge = { r, g, b, a }
+            capStatus = function()
+                return w.left
             end,
-        },
-        _calls = calls,
-    }
+            hostState = function()
+                return w.host, w.hostInfo
+            end,
+            requestRole = function()
+                return w.role
+            end,
+            requestRoleText = function(r)
+                return r
+            end,
+            requestShortNotice = function()
+                return w.short
+            end,
+            requestLeaveCountdown = function()
+                return w.leaveIn
+            end,
+            requestAction = call("action"),
+            panelToggle = call("panel"),
+            showQuickMenu = call("menu"),
+            say = call("say"),
+        }, { __index = base })
+        for _, file in ipairs({ "Theme", "Widgets", "MiniBar" }) do
+            assert(loadfile("UI/" .. file .. ".lua"))("MiniBar", NS)
+        end
+        NS.miniBarInit()
+        fn(NS, w, LayerWeaverMiniBar, LayerWeaverMiniSwapBtn)
+    end)
 end
 
-describe("mini bar states", function()
-    it("shows the leave door with no aura or pulse", function()
-        local btn = fakeButton()
-        NS.miniBarApplyState(btn, "leave")
-        local c = btn._calls
-        assert.are.equal(NS.MEDIA .. "iconleave64", c.texture)
-        assert.are.equal(nil, c.pulse)
-        assert.are.equal(false, c.aura)
-        assert.are.same({ 1, 1, 1, 0.95 }, c.tint)
-        assert.are.same({ 0.07, 0.14, 0.10, 0.92 }, c.bg)
+describe("mini bar", function()
+    it("shows each state by icon and pulses only while asking", function()
+        world(nil, function(NS, w, bar, btn)
+            assert.are.equal("TooltipBackdropTemplate", bar._template)
+            local cases = {
+                { "swap", 5, "iconswap64", false },
+                { "stop", 5, "iconswap64", true },
+                { "joining", 5, "iconswap64", true },
+                { "leave", 5, "iconleave64", false },
+                { "stop", 0, "iconswap64", true },
+                { "swap", 0, "iconswap64", false },
+            }
+            for _, c in ipairs(cases) do
+                w.role, w.left = c[1], c[2]
+                NS.miniBarRefresh()
+                assert.are.equal(NS.MEDIA .. c[3], btn._icon._texture)
+                assert.are.equal(c[4], btn._pulse:IsPlaying())
+            end
+            assert.is_nil(btn:GetScript("OnUpdate"))
+        end)
     end)
 
-    it("asking installs the aura and the pulse", function()
-        local btn = fakeButton()
-        NS.miniBarApplyState(btn, "asking")
-        local c = btn._calls
-        assert.are.equal(NS.MEDIA .. "iconswap64", c.texture)
-        assert.are.equal("function", type(c.pulse))
-        assert.are.equal(true, c.aura)
+    it("stops the pulse when hidden and starts it again when shown", function()
+        world(nil, function(NS, w, bar, btn)
+            w.role = "stop"
+            NS.miniBarRefresh()
+            btn._scripts.OnHide(btn)
+            assert.is_false(btn._pulse:IsPlaying())
+            NS.miniBarRefresh()
+            assert.is_true(btn._pulse:IsPlaying())
+        end)
     end)
 
-    it("swap restores the swap glyph and clears the pulse", function()
-        local btn = fakeButton()
-        NS.miniBarApplyState(btn, "asking")
-        NS.miniBarApplyState(btn, "swap")
-        local c = btn._calls
-        assert.are.equal(NS.MEDIA .. "iconswap64", c.texture)
-        assert.are.equal(nil, c.pulse)
-        assert.are.equal(false, c.aura)
+    it("puts the most pressing state in words", function()
+        world(nil, function(NS, w, bar)
+            local function reads(text)
+                NS.miniBarRefresh()
+                assert.are.equal(text .. " (5/" .. NS.CAP_TOTAL .. ")", bar._subFS:GetText())
+            end
+            reads("Hosting")
+            w.host, w.hostInfo = "auto", "4:00"
+            reads("Host 4:00")
+            w.host = "paused"
+            reads("Paused")
+            w.host = "off"
+            reads("Host OFF")
+            w.short = "Asking 8..."
+            reads("Asking 8...")
+            w.leaveIn = 7
+            reads("Leave 7s")
+        end)
     end)
 
-    it("leave restores the swap glyph after the group", function()
-        local btn = fakeButton()
-        NS.miniBarApplyState(btn, "leave")
-        NS.miniBarApplyState(btn, "swap")
-        assert.are.equal(NS.MEDIA .. "iconswap64", btn._calls.texture)
-        assert.are.equal(nil, btn._calls.pulse)
+    it("grows with a long line and writes nothing when nothing changed", function()
+        world(nil, function(NS, w, bar)
+            local width = bar:GetWidth()
+            w.layer = string.rep("x", 60)
+            NS.miniBarRefresh()
+            assert.is_true(bar:GetWidth() > width)
+            local before = UI.writes
+            NS.miniBarRefresh()
+            assert.are.equal(before, UI.writes)
+        end)
     end)
 
-    it("the asking pulse wobbles the icon", function()
-        local btn = fakeButton()
-        NS.miniBarApplyState(btn, "asking")
-        local pulse = btn._calls.pulse
-        assert.are.equal("function", type(pulse))
-        pulse(btn, 0.2)
-        assert.are.equal("number", type(btn._calls.edge[4]))
-        assert.are.equal("number", type(btn._calls.rotation))
-        assert.are_not.equal(0, btn._calls.rotation)
+    it("opens the panel, the menu, or hides", function()
+        world(nil, function(NS, w, bar, btn)
+            UI.click(bar)
+            UI.click(bar, "RightButton")
+            UI.click(btn, "RightButton")
+            UI.click(btn)
+            assert.are.same({ "panel", "menu", "menu", "action" }, w.calls)
+            w.shift = true
+            UI.click(bar, "RightButton")
+            assert.is_false(NS.miniBarShown())
+            assert.is_true(LayerWeaverDB.miniBar.hidden)
+            assert.are.equal("say", w.calls[5])
+        end)
     end)
 
-    it("maps a group to leave", function()
-        local look, role = NS.miniBarStateFor(true, false, 5)
-        assert.are.equal("leave", look)
-        assert.are.equal("leave", role)
+    it("ignores the click that ends a drag and one right after a role change", function()
+        world(nil, function(NS, w, bar, btn)
+            btn._scripts.OnDragStart(btn)
+            btn._scripts.OnDragStop(btn)
+            UI.click(btn)
+            UI.click(bar)
+            assert.are.equal(0, #w.calls)
+            w.now = 1001
+            w.role = "leave"
+            NS.miniBarRefresh()
+            UI.click(btn)
+            assert.are.equal(0, #w.calls)
+            w.now = 1002
+            UI.click(btn)
+            assert.are.same({ "action" }, w.calls)
+        end)
     end)
 
-    it("keeps the group ahead of an active ask", function()
-        local look, role = NS.miniBarStateFor(true, true, 5)
-        assert.are.equal("leave", look)
-        assert.are.equal("leave", role)
-    end)
-
-    it("clears the request wobble with the leave state", function()
-        local btn = fakeButton()
-        NS.miniBarApplyState(btn, "asking")
-        local pulse = btn._calls.pulse
-        pulse(btn, 0.2)
-        assert.are_not.equal(0, btn._calls.rotation)
-        NS.miniBarApplyState(btn, "leave")
-        assert.are.equal(0, btn._calls.rotation)
-    end)
-
-    it("maps an active ask to asking", function()
-        local look, role = NS.miniBarStateFor(false, true, 0)
-        assert.are.equal("asking", look)
-        assert.are.equal("stop", role)
-    end)
-
-    it("maps an empty cap to dry", function()
-        local look, role = NS.miniBarStateFor(false, false, 0)
-        assert.are.equal("dry", look)
-        assert.are.equal("swap", role)
-    end)
-end)
-
-describe("mini bar quick menu width", function()
-    it("keeps the floor for a missing or tiny label", function()
-        assert.are.equal(164, NS.menuWidthFor(nil))
-        assert.are.equal(164, NS.menuWidthFor(0))
-        assert.are.equal(164, NS.menuWidthFor(120))
-    end)
-
-    it("grows past the floor for a long label", function()
-        assert.are.equal(164, NS.menuWidthFor(140))
-        assert.are.equal(204, NS.menuWidthFor(180))
-        assert.are.equal(224, NS.menuWidthFor(200))
-        assert.are.equal(225, NS.menuWidthFor(200.4))
-    end)
-
-    it("does not grow for a negative width", function()
-        assert.are.equal(164, NS.menuWidthFor(-50))
-    end)
-
-    it("keeps a wide menu when the first open cannot measure", function()
-        assert.are.equal(260, NS.menuWidthFor(nil, true))
-        assert.are.equal(260, NS.menuWidthFor(180, true))
-        assert.are.equal(260, NS.menuWidthFor(0, true))
-    end)
-end)
-
-describe("mini bar quick menu label width", function()
-    it("uses the unbounded width when the label is clipped", function()
-        local label = {
-            GetStringWidth = function()
-                return 144
-            end,
-            GetUnboundedStringWidth = function()
-                return 180
-            end,
-        }
-        assert.are.equal(180, NS.menuLabelWidth(label))
-    end)
-
-    it("falls back to the bounded width", function()
-        local label = {
-            GetStringWidth = function()
-                return 150
-            end,
-        }
-        assert.are.equal(150, NS.menuLabelWidth(label))
-    end)
-
-    it("reports zero for an unreadable label", function()
-        assert.are.equal(0, NS.menuLabelWidth(nil))
-        assert.are.equal(
-            0,
-            NS.menuLabelWidth({
-                GetStringWidth = function()
-                    return 0
-                end,
-            })
-        )
+    it("returns to its saved place and stays hidden when it was", function()
+        world({ miniBar = { point = "BOTTOMLEFT", x = 12, y = 34, hidden = true } }, function(NS, _, bar)
+            assert.is_false(bar:IsShown())
+            local p = bar._points[1]
+            assert.are.equal("BOTTOMLEFT", p[1])
+            assert.are.equal(12, p[4])
+            NS.miniBarToggle()
+            assert.are.same({ point = "BOTTOMLEFT", x = 12, y = 34, hidden = false }, LayerWeaverDB.miniBar)
+        end)
     end)
 end)
