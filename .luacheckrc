@@ -93,6 +93,7 @@ read_globals = {
     "SetCVar",
     "SetLootMethod",
     "SOUNDKIT",
+    "ScrollUtil",
     "StaticPopup_FindVisible",
     "StaticPopup_Hide",
     "TooltipDataProcessor",
