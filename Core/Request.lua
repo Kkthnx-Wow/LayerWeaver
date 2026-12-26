@@ -300,7 +300,7 @@ function NS.requestStop(why)
     return true
 end
 
-function NS.requestLeave()
+local function leaveSwapGroup()
     if swapGroup and IsInGroup() then
         log("leave", NS.layerCurrent(), "user")
         NS.leaveParty()
@@ -312,7 +312,7 @@ end
 -- The keybind and mini bar click. Leaves a swap group, stops a waiting ask,
 -- or starts one.
 function NS.requestAction()
-    if swapGroup then return NS.requestLeave() end
+    if swapGroup then return leaveSwapGroup() end
     if NS.requestIsActive() then return NS.requestStop("toggle") end
     return NS.requestSwap(nil)
 end

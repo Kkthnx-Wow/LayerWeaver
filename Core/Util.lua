@@ -9,17 +9,9 @@ NS.CAP_TOTAL = 10
 
 NS.MEDIA = "Interface\\AddOns\\LayerWeaver\\Media\\"
 
--- FRIZQT__.TTF is missing on zhCN and koKR, so the client's own font wins.
-NS.FONT = "Fonts\\FRIZQT__.TTF"
-if type(GameFontNormal) == "table" and type(GameFontNormal.GetFont) == "function" then
-    local path = GameFontNormal:GetFont()
-    if type(path) == "string" and path ~= "" then NS.FONT = path end
-end
-
 local TOC = (type(GetBuildInfo) == "function" and select(4, GetBuildInfo())) or 16001
 NS.FOREVER = TOC >= 16000 and TOC < 20000
 NS.TBC = TOC >= 20000 and TOC < 30000
-NS.CLASSIC = TOC < 16000
 
 -- From this Forever build each creature GUID is unique per login.
 NS.PRIVATE_BUILD = 71037

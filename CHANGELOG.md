@@ -28,7 +28,7 @@
   translation reorders them.
 - LayerAnarchy channels wait up to 15 seconds after login for the zone's
   General channel, so they no longer take /1 from it.
-- Going Back from Options redraws the layer list.
+- Coming back from Options redraws the layer list.
 - The Options checkbox no longer shows the minimap button as on when the icon
   libraries are missing.
 - An error in one login or logout step no longer skips the rest, so layers and
@@ -50,6 +50,17 @@
 
 ### Changed
 
+- The panel now looks like one of the game's own windows, with a portrait,
+  Layers and Options tabs, and the game's buttons, check boxes and scroll bar.
+- Hosting and the swaps left are written out in words on the panel, not only
+  shown by color.
+- Clicking the text of an option now switches it, not only the box.
+- The quick menu is the game's own context menu. It opens at the cursor, and
+  its switches show a check mark and stay open while you change them.
+- The mini bar wears the game's tooltip border.
+- Hosting checks the two camp auras directly instead of reading up to 21 auras.
+- Idle refreshes redraw nothing that has not changed, and the saved log keeps
+  at most 500 entries.
 - Clearer wording for the list entry error, the combat pause and mute sound
   tooltips, and the LayerAnarchy option, now "Host for LayerAnarchy".
 

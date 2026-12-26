@@ -15,7 +15,7 @@
 local _, NS = ...
 
 NS.LS_PREFIX = "LayerSwap"
-NS.LS_RULES = 3 -- rule generation LayerSwap's hosts require in a tag
+local LS_RULES = 3 -- rule generation LayerSwap's hosts require in a tag
 
 NS.registerPrefix(NS.LS_PREFIX)
 
@@ -34,7 +34,7 @@ end
 
 -- A LayerSwap host refuses a hidden-whisper ask without its rules field.
 function NS.lsBuildTag(zone, want, avoid, more, fx, fy)
-    return NS.buildTagWith("LS", NS.LS_RULES, zone, want, avoid, more, fx, fy)
+    return NS.buildTagWith("LS", LS_RULES, zone, want, avoid, more, fx, fy)
 end
 
 -- LayerSwap hosts read only their own prefix, so the same ask goes out again

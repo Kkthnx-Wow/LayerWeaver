@@ -584,7 +584,7 @@ end
 local KEPT_MAX_AGE = 120 -- longest a /reload may take
 local KEPT_FOR = 15 -- seconds after login the kept layer may still apply
 
-function NS.layerKeepOwn()
+local function keepOwn()
     if not (current and isPrivate()) then
         LayerWeaverDB.ownLayer = nil
         return
@@ -698,7 +698,7 @@ end
 
 function NS.layerSaveDB()
     if current and layers[current] then layers[current].last = time() end
-    NS.layerKeepOwn()
+    keepOwn()
     LayerWeaverDB.layers = layers
     NS.capSave(LayerWeaverDB)
 end

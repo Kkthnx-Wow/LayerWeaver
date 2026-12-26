@@ -191,7 +191,7 @@ function NS.layerChannelId()
     return id
 end
 
-function NS.layerChannelListed()
+local function channelListed()
     if type(GetNumDisplayChannels) ~= "function" then return false end
     local ok, n = pcall(GetNumDisplayChannels)
     if not ok or isSecret(n) or type(n) ~= "number" then return false end
@@ -202,7 +202,7 @@ function NS.layerChannelListed()
     return false
 end
 
-function NS.layerChannelDisabled()
+local function channelDisabled()
     if type(GetChannelList) ~= "function" then return false end
     local ok, list = pcall(function()
         return { GetChannelList() }
@@ -218,8 +218,8 @@ end
 function NS.layerChannelState()
     local id = NS.layerChannelId()
     if not id then return "not joined", 0 end
-    if NS.layerChannelDisabled() then return "disabled", id end
-    if not NS.layerChannelListed() then return "not listed", id end
+    if channelDisabled() then return "disabled", id end
+    if not channelListed() then return "not listed", id end
     return "ok", id
 end
 
@@ -308,7 +308,7 @@ function NS.buildTagWith(prefix, rules, zone, want, avoid, more, fx, fy)
     return table.concat(parts, " ") .. ">"
 end
 
-function NS.buildRouteTag(zone, want, avoid, more, fx, fy)
+local function buildRouteTag(zone, want, avoid, more, fx, fy)
     return NS.buildTagWith("LayerWeaver", KIND_RULES, zone, want, avoid, more, fx, fy)
 end
 
@@ -398,7 +398,7 @@ function NS.buildAskText(wantId, fromId, more, pos, route)
                 extra[i] = more[i]
             end
         end
-        local tag = NS.buildRouteTag(zone, wantId, avoid, extra, fx, fy)
+        local tag = buildRouteTag(zone, wantId, avoid, extra, fx, fy)
         if withLs then tag = tag .. " " .. NS.lsBuildTag(zone, wantId, avoid, extra, fx, fy) end
         return "inv layer " .. tag
     end

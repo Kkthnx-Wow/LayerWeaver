@@ -1034,7 +1034,7 @@ function NS.hostOnAfterSwap()
     onHostingChanged(true)
 end
 
-function NS.hostAutoClock()
+local function hostAutoClock()
     local o = hosting and LayerWeaverDB and LayerWeaverDB.hostOn
     if type(o) ~= "table" or o.who ~= NS.playerFullName() or type(o.left) ~= "number" or o.left <= 0 then return nil end
     return NS.formatClock(math.min(o.left, CFG.ON_FOR))
@@ -1129,7 +1129,7 @@ function NS.hostState()
     if not hosting then return "off" end
     local why = NS.hostPauseReason()
     if why then return "paused", why end
-    local clock = NS.hostAutoClock()
+    local clock = hostAutoClock()
     if clock then return "auto", clock end
     return "on"
 end

@@ -116,7 +116,16 @@ Other specs load more modules on top of the mock with their own stubs.
 refusal lines with Send's shared patterns. `layer_spec` loads `Core/Layer.lua`,
 `send_spec` loads `Core/Send.lua`,
 `request_spec` and `request_who_spec` load `Locales/Locale.lua` and
-`Core/Request.lua`, `minibar_spec` loads `UI/Theme.lua` and `UI/MiniBar.lua`,
+`Core/Request.lua`, `guests_spec` loads `Core/Host.lua`, `autoleave_spec` loads
+`Core/Request.lua`, and `askmatch_spec` and `cap_spec` load the module they are
+named after.
+
+The window specs share `Tests/fake_ui.lua`, fake frames that remember their
+template, scripts, text and shown state and count every setter call.
+`widgets_spec` loads `UI/Widgets.lua`, `panel_spec` loads `UI/Options.lua` and
+`UI/Panel.lua`, `minibar_spec` loads `UI/MiniBar.lua` and `menu_spec` loads
+`UI/Menu.lua`. They prove states, clicks and saved settings, never looks.
+
 `notices_spec` loads `UI/Theme.lua` and `UI/Notices.lua` on a child table so
 its stubs stay out of the shared mock, `settings_spec` checks the saved list,
 flag, delay and lifetime repair, `locale_spec` checks every translation

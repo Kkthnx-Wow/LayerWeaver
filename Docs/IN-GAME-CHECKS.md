@@ -47,10 +47,30 @@ the addon decided.
 
 - Forever: `/lw blacklist add <first name>`, have that player (with a surname)
   ask: `/lw log` shows "blacklisted".
-- Options, then Back: the layer list shows any layer read while Options was
+- Options tab, then Layers tab: the list shows any layer read while Options was
   open.
 - Disconnect during the short nameplate read (forced plates): after the next
   login, friendly nameplates are back to your setting.
+
+## Windows
+
+Do these at UI scale 0.64 and 1.0, on Forever and on Classic Era or TBC.
+
+- `/lw`: the portrait shows the logo, both tabs hang under the window, and no
+  text touches a border or another text. Escape and the X close it.
+- Drag it to every screen edge: the window and its tabs stay on the screen.
+  `/reload`: it returns to the same place.
+- Options tab: the scroll bar shows only when the rows do not fit. Click each
+  label as well as each box. `/reload` keeps every choice.
+- Open the panel during a party invite: the invite popup stays on top.
+- Right-click the mini bar and the minimap button: the menu opens at the cursor
+  and closes on a click elsewhere. Flip a switch: the check mark follows.
+- Start an ask: the mini bar icon fades in and out, and stops when the ask ends.
+- A camp aura (Forever): hosting pauses at your own camp with either aura.
+- `/run UpdateAddOnMemoryUsage() print(GetAddOnMemoryUsage("LayerWeaver"))` a few
+  minutes apart, with the mini bar on and off: the number settles.
+- deDE, frFR or ruRU: button labels and option rows are not cut in a way that
+  hides their meaning.
 
 ## Taint
 

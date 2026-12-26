@@ -26,7 +26,7 @@ Classic Era and TBC Anniversary.
 
 Type `/lw` to open the panel. Swap Layer asks for a move, and Host turns
 hosting on or off. Right-click the mini bar or the minimap button for a quick
-menu, and use Options on the panel for everything else.
+menu, and open the Options tab on the panel for everything else.
 
 ## Commands
 
