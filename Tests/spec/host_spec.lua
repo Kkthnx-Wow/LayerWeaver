@@ -8,6 +8,7 @@ NS.PARTY_MAX = 5
 
 -- Host matches refusal lines with Send's shared system patterns, as in the TOC order.
 assert(loadfile("Core/Send.lua"))("Host", NS)
+assert(loadfile("Core/ChatFilter.lua"))("Host", NS)
 local chunk = assert(loadfile("Core/Host.lua"))
 chunk("Host", NS)
 

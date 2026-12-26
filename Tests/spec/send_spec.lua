@@ -33,6 +33,7 @@ _G.C_ChatInfo = {
 
 local chunk = assert(loadfile("Core/Send.lua"))
 chunk("LayerWeaver", NS)
+assert(loadfile("Core/ChatFilter.lua"))("LayerWeaver", NS)
 
 local function withTime(now, fn)
     local saved = _G.GetTime

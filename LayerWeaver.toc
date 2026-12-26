@@ -32,6 +32,7 @@ Core\Util.lua
 Core\Settings.lua
 Core\Layer.lua
 Core\Send.lua
+Core\ChatFilter.lua
 Core\Compat.lua
 Core\Host.lua
 Core\Request.lua

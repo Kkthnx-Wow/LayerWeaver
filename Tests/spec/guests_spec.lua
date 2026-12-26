@@ -91,6 +91,7 @@ local function world(fn)
     }, { __index = base })
     NS.PARTY_MAX = 5
     assert(loadfile("Core/Send.lua"))("Guests", NS)
+    assert(loadfile("Core/ChatFilter.lua"))("Guests", NS)
     -- Send defines these for real, so the fakes go back on top.
     NS.sendRestricted = function()
         return false
