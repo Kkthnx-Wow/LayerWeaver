@@ -51,8 +51,8 @@
 ### Changed
 
 - The panel now looks like one of the game's own windows. Your layer is in large
-  type at the top, with one big swap button and a card for each known layer. The
-  window is only as tall as its cards need.
+  type at the top, with one big swap button and a card for each known layer that
+  says when you last saw it. The window is only as tall as its cards need.
 - Layers and Options are tabs on the panel's right edge, and the zone swaps left
   are drawn like a reputation bar.
 - Hosting says in words whether it is on, paused and why.
@@ -61,8 +61,8 @@
 - A step button in Options is off while the option it belongs to is off.
 - The quick menu is the game's own context menu. It opens at the cursor, and
   its switches show a check mark and stay open while you change them.
-- The mini bar shows your layer's letter in large type over the zone swaps left,
-  and grows to the left so its swap button stays where it is.
+- The mini bar shows your layer's letter in large type beside the hosting state and
+  the zone swaps left, and grows to the left so its swap button stays where it is.
 - Hosting checks the two camp auras directly instead of reading up to 21 auras.
 - Idle refreshes redraw nothing that has not changed, and the saved log keeps
   at most 500 entries.

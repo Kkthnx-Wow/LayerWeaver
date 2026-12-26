@@ -192,7 +192,7 @@ describe("main window", function()
             assert.is_false(p._layers._empty:IsShown())
             assert.are.equal("B", rows[1]._letter:GetText())
             assert.are.equal("You are here", rows[2]._tag:GetText())
-            assert.are.equal("Click to ask", rows[1]._tag:GetText())
+            assert.are.equal("Seen just now", rows[1]._tag:GetText())
             assert.is_true(rows[1]._icon:IsShown())
             assert.is_false(rows[2]._icon:IsShown())
             assert.is_false(rows[30]._icon:IsShown())
@@ -201,6 +201,34 @@ describe("main window", function()
             NS.onTickRefresh()
             assert.is_true(rows[1]:IsShown())
             assert.is_false(rows[2]:IsShown())
+        end)
+    end)
+
+    it("says how long ago each layer was seen, and what a click does", function()
+        local now = 5000
+        world({
+            time = function()
+                return now
+            end,
+        }, function(NS, w)
+            local tip
+            NS.showTip = function(_, _, text)
+                tip = text
+            end
+            w.layers = { layer(1), layer(2), layer(3) }
+            w.layers[1].last, w.layers[2].last, w.layers[3].last = now - 59, now - 60, now - 1800
+            local cards = w.open()._layers._cards
+            assert.are.equal("Seen just now", cards[1]._tag:GetText())
+            assert.are.equal("Seen 1 min ago", cards[2]._tag:GetText())
+            assert.are.equal("Seen 30 min ago", cards[3]._tag:GetText())
+            now = now + 60
+            NS.onTickRefresh()
+            assert.are.equal("Seen 2 min ago", cards[2]._tag:GetText())
+            cards[1]._scripts.OnEnter(cards[1])
+            assert.are.equal("Click to ask", tip)
+            w.private = true
+            cards[1]._scripts.OnEnter(cards[1])
+            assert.are.equal("Click to swap", tip)
         end)
     end)
 

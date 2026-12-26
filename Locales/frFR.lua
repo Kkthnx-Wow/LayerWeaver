@@ -279,3 +279,6 @@ L["No layers seen yet. Walk near some creatures."] = "Aucun layer vu pour le mom
 L["You are here"] = "Vous êtes ici"
 L["Click to swap"] = "Cliquez pour changer"
 L["Click to ask"] = "Cliquez pour demander"
+L["%d / %d left"] = "%d / %d restants"
+L["Seen just now"] = "Vu à l'instant"
+L["Seen %d min ago"] = "Vu il y a %d min"

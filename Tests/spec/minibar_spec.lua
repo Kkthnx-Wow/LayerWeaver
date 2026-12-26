@@ -100,7 +100,12 @@ describe("mini bar", function()
             end
             reads("Hosting")
             assert.are.equal("A", bar._mark:GetText())
-            assert.are.equal("5 / " .. NS.CAP_TOTAL, bar._cap.Text:GetText())
+            assert.are.equal("5 / " .. NS.CAP_TOTAL .. " left", bar._cap:GetText())
+            local warn = NS.themeColors.danger
+            w.left = 0
+            NS.miniBarRefresh()
+            assert.are.same({ warn.r, warn.g, warn.b }, bar._cap._color)
+            w.left = 5
             w.mark, w.layer = nil, "In flight"
             reads("In flight")
             assert.are.equal("?", bar._mark:GetText())

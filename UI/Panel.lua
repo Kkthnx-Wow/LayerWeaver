@@ -54,6 +54,13 @@ local function cardClick(self)
     NS.requestSwap(not NS.layerIsPrivate() and self._entry.id or nil)
 end
 
+local function cardEnter(self)
+    if not self._entry or self._isHere then return end
+    -- On Classic and TBC the letter is ours, and NWB users know the number.
+    local nwb = not NS.FOREVER and self._entry.nwb
+    NS.showTip(self, "ANCHOR_RIGHT", NS.layerIsPrivate() and L["Click to swap"] or L["Click to ask"], nwb and string.format(L["Layer %s"], nwb) or nil)
+end
+
 local function getOrCreateCard(child, idx, cards)
     if cards[idx] then return cards[idx] end
     local card = CreateFrame("Button", nil, child)
@@ -91,6 +98,8 @@ local function getOrCreateCard(child, idx, cards)
     card._tag:SetPoint("RIGHT", icon, "LEFT", -6, 0)
 
     card:SetScript("OnClick", cardClick)
+    card:SetScript("OnEnter", cardEnter)
+    card:SetScript("OnLeave", NS.hideTip)
     cards[idx] = card
     return card
 end
@@ -271,15 +280,12 @@ local function refreshCard(card, entry, zone, cur)
     setText(card._letter, entry.letter or "?")
     setColor(card._letter, isHere and COL.ok or COL.gold)
     setText(card._zone, entry.zone or "?")
-    local tag = ""
-    if isHere then
-        tag = L["You are here"]
-    elseif not NS.FOREVER and entry.nwb then
-        tag = string.format(L["Layer %s"], entry.nwb)
-    elseif sameZone then
-        tag = NS.layerIsPrivate() and L["Click to swap"] or L["Click to ask"]
+    -- The age changes once a minute, and only then is its text built.
+    local age = isHere and -1 or math.max(0, math.floor((time() - (entry.last or time())) / 60))
+    if card._age ~= age then
+        card._age = age
+        setText(card._tag, isHere and L["You are here"] or age == 0 and L["Seen just now"] or string.format(L["Seen %d min ago"], age))
     end
-    setText(card._tag, tag)
     setColor(card._tag, isHere and COL.ok or COL.dim)
     local look = isHere and "here" or sameZone and "swap" or "far"
     if card._look ~= look then

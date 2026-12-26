@@ -2,7 +2,7 @@
 -- Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
 --
 -- A small movable bar with the layer's letter, one state line, the zone swaps
--- left and the swap button.
+-- left in words and the swap button.
 -- Left-click opens the panel, right-click the menu, shift right-click hides it.
 
 local _, NS = ...
@@ -12,7 +12,7 @@ local COL = NS.themeColors
 local setText, setColor = NS.setText, NS.setColor
 
 local CLICK_GUARD = 0.35 -- ignore a second click right as the button swaps role
-local MIN_W, HEIGHT = 178, 46
+local MIN_W, HEIGHT = 150, 42
 local MARK_W = 34 -- the letter, or a two digit NWB number
 local PAD, ICON, ICON_INSET = 6, 28, 7
 local PULSE = 0.6 -- seconds for one fade of the asking icon
@@ -61,7 +61,7 @@ local function stateFor(inGroup, asking, remaining)
 end
 NS.miniBarStateFor = stateFor -- exposed for the tests
 
--- The line is anchored on both sides, so the unbounded width is the one
+-- Both lines are anchored on both sides, so the unbounded width is the one
 -- that shows a clipped line.
 local function textWidth(fs)
     local width = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
@@ -171,13 +171,13 @@ local function buildBar()
     mark:SetPoint("LEFT", PAD, 0)
     mark:SetWidth(MARK_W)
     bar._mark = mark
-    local line = NS.newText(bar, "GameFontHighlightSmall", "LEFT")
-    line:SetPoint("TOPLEFT", PAD + MARK_W + 4, -8)
+    local line = NS.newText(bar, "GameFontHighlight", "LEFT")
+    line:SetPoint("TOPLEFT", PAD + MARK_W + 4, -7)
     line:SetPoint("RIGHT", -(ICON + ICON_INSET + 4), 0)
     bar._line = line
-    local cap = NS.newCapBar(bar)
-    cap:SetPoint("BOTTOMLEFT", PAD + MARK_W, 0)
-    cap:SetPoint("BOTTOMRIGHT", -(ICON + ICON_INSET + 2), 0)
+    local cap = NS.newText(bar, "GameFontHighlightSmall", "LEFT")
+    cap:SetPoint("BOTTOMLEFT", PAD + MARK_W + 4, 7)
+    cap:SetPoint("RIGHT", -(ICON + ICON_INSET + 4), 0)
     bar._cap = cap
 
     bar._actBtn = buildSwapButton()
@@ -215,11 +215,12 @@ function NS.miniBarRefresh()
     setText(bar._mark, mark or "?")
     setColor(bar._mark, mark and COL.ok or COL.dim)
     local text, col = stateLine(not mark and layerText or nil)
-    local resized = bar._line._text ~= text
+    local capText = string.format(L["%d / %d left"], remaining, NS.CAP_TOTAL)
+    local resized = bar._line._text ~= text or bar._cap._text ~= capText
     setText(bar._line, text)
     setColor(bar._line, col)
-    bar._cap:SetLeft(remaining)
-    setText(bar._cap.Text, string.format("%d / %d", remaining, NS.CAP_TOTAL))
+    setText(bar._cap, capText)
+    setColor(bar._cap, NS.themeCapColor(remaining, COL.dim))
 
     -- Redraw only on a change. The click guard follows the role, not the state.
     local btn = bar._actBtn
@@ -233,7 +234,8 @@ function NS.miniBarRefresh()
     if btn._state ~= state then applyState(btn, state) end
 
     if not resized then return end
-    bar:SetWidth(math.max(MIN_W, math.ceil(textWidth(bar._line)) + PAD + MARK_W + ICON + ICON_INSET + 12))
+    local width = math.max(textWidth(bar._line), textWidth(bar._cap))
+    bar:SetWidth(math.max(MIN_W, math.ceil(width) + PAD + MARK_W + ICON + ICON_INSET + 12))
 end
 
 function NS.miniBarShown()

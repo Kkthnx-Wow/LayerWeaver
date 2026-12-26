@@ -240,6 +240,9 @@ function UI.with(extra, fn)
         end,
         UIParent = false,
         UISpecialFrames = {},
+        time = function()
+            return 0
+        end,
         GameTooltip = make("GameTooltip"),
         ScrollUtil = { InitScrollFrameWithScrollBar = function() end },
         -- Every client has the art it is asked for.

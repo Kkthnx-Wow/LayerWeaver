@@ -274,3 +274,6 @@ L["No layers seen yet. Walk near some creatures."] = "尚未发现位面。请�
 L["You are here"] = "你在这里"
 L["Click to swap"] = "点击切换"
 L["Click to ask"] = "点击请求"
+L["%d / %d left"] = "剩余%d / %d"
+L["Seen just now"] = "刚刚看到"
+L["Seen %d min ago"] = "%d分钟前看到"

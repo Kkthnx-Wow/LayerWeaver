@@ -285,3 +285,6 @@ L["No layers seen yet. Walk near some creatures."] = "Слои пока не н�
 L["You are here"] = "Вы здесь"
 L["Click to swap"] = "Нажмите для смены"
 L["Click to ask"] = "Нажмите, чтобы запросить"
+L["%d / %d left"] = "осталось %d / %d"
+L["Seen just now"] = "Замечен только что"
+L["Seen %d min ago"] = "Замечен %d мин. назад"

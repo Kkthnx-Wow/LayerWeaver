@@ -281,3 +281,6 @@ L["No layers seen yet. Walk near some creatures."] = "아직 확인된 레이어
 L["You are here"] = "현재 위치"
 L["Click to swap"] = "눌러서 교체"
 L["Click to ask"] = "눌러서 요청"
+L["%d / %d left"] = "%d / %d 남음"
+L["Seen just now"] = "방금 확인됨"
+L["Seen %d min ago"] = "%d분 전에 확인됨"
