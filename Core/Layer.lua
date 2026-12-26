@@ -1,13 +1,11 @@
 -- LayerWeaver
 -- Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
 --
--- Layer detection and the zone move cap.
+-- Layer detection.
 -- A creature GUID carries the server and zone UID of its layer. From
 -- PRIVATE_BUILD on Forever only the server part is shared between players.
 -- Two creatures must agree before a reading counts, except in the calm
 -- windows and the forced nameplate read, where one is enough.
--- The cap allows CAP_TOTAL moves per zone per hour, kept as wall-clock
--- timestamps per zone name.
 
 local _, NS = ...
 local isSecret = NS.isSecret
@@ -176,74 +174,6 @@ local function markShard()
     shardSeen = visibleGuids()
 end
 NS.Layer_markShard = markShard
-
-local CAP_MOVES = NS.CAP_TOTAL
-local CAP_WINDOW = 3600
-
--- cap[zoneName] = time() stamps of the moves in that zone
-local cap = {}
-
-local function capKey()
-    return NS.playerZoneName() or "?"
-end
-
-local function pruneCapList(list, now)
-    local write = 0
-    for i = 1, #list do
-        local t = list[i]
-        if type(t) == "number" and now - t < CAP_WINDOW then
-            write = write + 1
-            list[write] = t
-        end
-    end
-    for i = write + 1, #list do
-        list[i] = nil
-    end
-    return write
-end
-
-local function capRecord()
-    local key = capKey()
-    local now = time()
-    local list = cap[key]
-    if not list then
-        list = {}
-        cap[key] = list
-    else
-        pruneCapList(list, now)
-    end
-    list[#list + 1] = now
-    NS.log("capMove", key, #list .. " of " .. CAP_MOVES)
-end
-
--- Moves left in this zone, and the seconds until one frees up when none are.
-function NS.capStatus()
-    local key = capKey()
-    local list = cap[key]
-    if not list or #list == 0 then return CAP_MOVES, nil end
-    local now = time()
-    -- Nothing expired while the oldest move is still inside the window.
-    if now - list[1] >= CAP_WINDOW then
-        if pruneCapList(list, now) == 0 then
-            cap[key] = nil
-            return CAP_MOVES, nil
-        end
-    end
-    local remaining = math.max(0, CAP_MOVES - #list)
-    local resetIn
-    -- With extra stamps stored, a slot frees when the cap's own oldest expires.
-    if remaining <= 0 then resetIn = CAP_WINDOW - (now - list[#list - CAP_MOVES + 1]) end
-    return remaining, resetIn
-end
-
-function NS.capAtLimit()
-    local remaining = NS.capStatus()
-    return remaining <= 0
-end
-
-function NS.capZoneName()
-    return capKey()
-end
 
 function NS.layerCurrent()
     return current
@@ -643,7 +573,7 @@ end
 
 -- Called by Request once a move is confirmed.
 function NS.layerOnSwapWorked(newId, fromId, joinedAt, _, wantId)
-    capRecord()
+    NS.capRecord()
     taken = current or newId
     NS.lifetimeAdd("swaps")
     NS.log("swapped", fromId, newId, string.format("%.1f s after joining%s", GetTime() - (joinedAt or GetTime()), wantId and (", asked for " .. NS.layerLabel(wantId)) or ""))
@@ -704,23 +634,7 @@ function NS.layerLoadDB()
     local db = LayerWeaverDB
     if type(db) ~= "table" then return end
 
-    -- Saved data is untrusted. Keep only zone names with stamps from the last
-    -- hour, so zones left long ago drop out of the file.
-    if type(db.cap) == "table" then
-        local now = time()
-        local kept = {}
-        for zone, list in pairs(db.cap) do
-            if type(zone) == "string" and type(list) == "table" then
-                local moves = {}
-                for i = 1, #list do
-                    local t = list[i]
-                    if type(t) == "number" and t <= now and now - t < CAP_WINDOW then moves[#moves + 1] = t end
-                end
-                if #moves > 0 then kept[zone] = moves end
-            end
-        end
-        cap = kept
-    end
+    NS.capLoad(db)
 
     -- A restore left by a reload in combat. Only "0" and "1" are valid values.
     local plates = db.platesSaved
@@ -786,7 +700,7 @@ function NS.layerSaveDB()
     if current and layers[current] then layers[current].last = time() end
     NS.layerKeepOwn()
     LayerWeaverDB.layers = layers
-    LayerWeaverDB.cap = cap
+    NS.capSave(LayerWeaverDB)
 end
 
 function NS.layerSetChangedCallback(fn)

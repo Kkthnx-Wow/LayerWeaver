@@ -4,6 +4,7 @@
 -- Saved layers are untrusted, and two entries once came back with one letter.
 
 local NS = require("Tests.wow_mock")
+assert(loadfile("Core/Cap.lua"))("LayerWeaver", NS)
 assert(loadfile("Core/Layer.lua"))("LayerWeaver", NS)
 
 describe("layer save repair", function()
@@ -98,6 +99,7 @@ describe("own layer kept across a reload", function()
         _G.LayerWeaverDB = { ownLayer = { id = "777-4000", zone = NS.playerZoneName(), who = who, at = 4990 } }
         local fresh = setmetatable({}, { __index = NS })
         local ok, err = pcall(function()
+            assert(loadfile("Core/Cap.lua"))("LayerWeaver", fresh)
             assert(loadfile("Core/Layer.lua"))("LayerWeaver", fresh)
             fresh.layerLoadDB()
             fn(fresh)

@@ -386,6 +386,7 @@ end
 loadFile("Locales/Locale.lua")
 loadFile("Core/Util.lua")
 loadFile("Core/Settings.lua")
+loadFile("Core/Cap.lua")
 loadFile("Core/Layer.lua")
 loadFile("Core/Send.lua")
 loadFile("Core/ChatFilter.lua")

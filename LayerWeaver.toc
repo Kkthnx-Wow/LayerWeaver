@@ -30,6 +30,7 @@ Locales\zhTW.lua
 # Core modules (load order matters)
 Core\Util.lua
 Core\Settings.lua
+Core\Cap.lua
 Core\Layer.lua
 Core\Send.lua
 Core\ChatFilter.lua
