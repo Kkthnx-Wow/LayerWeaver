@@ -70,7 +70,8 @@ Do these at UI scale 0.64 and 1.0, on Forever and on Classic Era or TBC.
 - Open the panel during a party invite: the invite popup stays on top.
 - Right-click the mini bar and the minimap button: the menu opens at the cursor
   and closes on a click elsewhere. Flip a switch: the check mark follows.
-- Start an ask: the mini bar icon fades in and out, and stops when the ask ends.
+- Start an ask: the mini bar icon turns yellow and fades in and out, and goes
+  back to gold when the ask ends. With no zone swaps left it is red.
 - Mini bar: a long line makes it grow to the left, the swap icon stays put.
 - A camp aura (Forever): hosting pauses at your own camp with either aura.
 - `/run UpdateAddOnMemoryUsage() print(GetAddOnMemoryUsage("LayerWeaver"))` a few

@@ -6,7 +6,7 @@
 ## X-Copyright: Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
 ## X-License: All Rights Reserved
 ## SavedVariables: LayerWeaverDB
-## IconTexture: Interface\AddOns\LayerWeaver\Media\logo64
+## IconTexture: Interface\AddOns\LayerWeaver\Media\logo128
 ## X-Curse-Project-ID: 1862462
 
 # Standard libraries (load order matters)

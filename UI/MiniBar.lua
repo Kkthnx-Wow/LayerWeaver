@@ -34,8 +34,8 @@ end
 local WHITE = { r = 1, g = 1, b = 1 }
 local STATE_ART = {
     swap = { texture = "iconswap64", tint = WHITE },
-    dry = { texture = "iconswap64", tint = COL.danger },
-    asking = { texture = "iconswap64", tint = COL.warn, pulse = true },
+    dry = { texture = "iconswap64", tint = COL.danger, grey = true },
+    asking = { texture = "iconswap64", tint = COL.warn, grey = true, pulse = true },
     leave = { texture = "iconleave64", tint = WHITE },
 }
 
@@ -43,6 +43,8 @@ local STATE_ART = {
 local function applyState(btn, state)
     local s = STATE_ART[state] or STATE_ART.swap
     btn._icon:SetTexture(NS.MEDIA .. s.texture)
+    -- Grey first, or the gold in the icon would swallow the tint.
+    btn._icon:SetDesaturated(s.grey == true)
     btn._icon:SetVertexColor(s.tint.r, s.tint.g, s.tint.b)
     if s.pulse then
         btn._pulse:Play()

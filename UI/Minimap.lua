@@ -7,7 +7,7 @@ local _, NS = ...
 
 local L = NS.L
 local COL = NS.themeColors
-local ICON_PATH = NS.MEDIA .. "logo32"
+local ICON_PATH = NS.MEDIA .. "logo64"
 local LDB_NAME = "LayerWeaver"
 
 local dataObj
