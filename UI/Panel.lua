@@ -1,10 +1,8 @@
 -- LayerWeaver
 -- Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
 --
--- The main window: your layer in large type, the zone swaps left, one swap
--- button, and a card for each known layer. The window is as tall as its cards
--- need. Cards are pooled and the display order is cached, so a refresh while
--- open allocates no tables per tick.
+-- The main window: your layer, the swaps left and a card for each known layer.
+-- Cards are pooled and their order is cached, so a refresh allocates no tables.
 
 local _, NS = ...
 

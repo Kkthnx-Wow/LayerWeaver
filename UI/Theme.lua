@@ -1,9 +1,8 @@
 -- LayerWeaver
 -- Copyright (c) 2026 Josh 'Kkthnx' Russell. All rights reserved.
 --
--- The state colors every LayerWeaver view shares, and their chat markup. The
--- windows themselves wear Blizzard's templates and bring no paint of their own.
--- Another addon can dress them through NS.setSkin.
+-- The state colors every LayerWeaver view shares, and their chat markup.
+-- Another addon can dress the windows through NS.setSkin.
 
 local _, NS = ...
 
@@ -74,10 +73,8 @@ function NS.themeRecolor(colors)
     if NS.onRefresh then NS.onRefresh() end
 end
 
--- fn(kind, part) runs once for each part of our windows: at once for those that
--- stand already, and for every later one as soon as it is made. The kinds are
--- text, button, main, check, row, stripe, scroll, title, heading, tab, bar,
--- card, window, minibar and minimap.
+-- fn(kind, part) runs once for each part of our windows, also for those made
+-- before the call. The kinds are the first arguments of the skinPart calls.
 local skin
 local waiting = {}
 

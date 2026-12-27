@@ -12,11 +12,8 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
-# Painting, center and radius of the disc to cut from its 1024 px, textures to
-# write with their size. The full radius stays a little inside the edge, so no
-# white rim is left. Icons shown at about 30 px are cut closer and lit up, and
-# all but logo128 fade out toward the rim. That one sits in the window's portrait
-# ring, where a faded rim would show the game world.
+# Painting, center and radius of the disc to cut, textures to write with their
+# size. All fade out at the rim but logo128, which fills the portrait ring.
 PAINTINGS = (
     ("logo", (512, 512), 456, (("logo128", 128), ("logo64", 64))),
     ("horde", (530, 460), 395, (("iconhorde64", 64),)),

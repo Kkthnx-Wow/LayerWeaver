@@ -117,8 +117,8 @@ refusal lines with Send's shared patterns. `layer_spec` loads `Core/Layer.lua`,
 `send_spec` loads `Core/Send.lua`,
 `request_spec` and `request_who_spec` load `Locales/Locale.lua` and
 `Core/Request.lua`, `guests_spec` loads `Core/ChatFilter.lua` and
-`Core/Host.lua`, `autoleave_spec` loads `Core/Request.lua` and `Core/Who.lua`, and `askmatch_spec` and `cap_spec` load the module they are
-named after.
+`Core/Host.lua`, `autoleave_spec` loads `Core/Request.lua` and `Core/Who.lua`,
+and `askmatch_spec` and `cap_spec` load the module they are named after.
 
 The window specs share `Tests/fake_ui.lua`, fake frames that remember their
 template, scripts, text and shown state and count every setter call.
